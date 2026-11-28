@@ -755,6 +755,10 @@ svg.ill{display:block;width:100%;height:100%;overflow:visible}
 .ob-form .seg button{font-size:14px}
 
 
+#miccheck{position:absolute;inset:0;z-index:60;background:#fff;color:#222;display:flex;flex-direction:column;gap:12px;padding:max(20px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#miccheck b{font-size:20px}#miccheck p{margin:0;font-size:14px}
+#miccheck pre{flex:1;min-height:0;overflow:auto;margin:0;background:#f5eee6;border-radius:14px;padding:12px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}
+
 /* ===== v24: cook-with results ===== */
 .cw{display:flex;flex-direction:column;gap:12px;flex-shrink:0}
 .cw .label{margin:4px 0 0}
@@ -1466,6 +1470,29 @@ let rec=null,recOn=false,recWanted=false,startT=null;
 const V={sid:0,seen:new Set(),lastTxt:'',lastAt:0,awake:false,awakeUntil:0,awakeT:null,oneShot:false,quietUntil:0,spoken:'',spokenAt:0,greetAt:0,fails:0,gestured:false,blocked:false,userOff:false,needGesture:false,ready:false,heard:'',sheet:false,gotAny:false,done:false,typing:false,tapAt:0,stableT:null,doneT:null};
 const WAKE_RE=/(?:^|\b)(?:hey|hi|hello|ok|okay|hay|hei)[\s,]*(?:chef|chief|cheif|chiff|shef|sheff|cheff|chaf|shaf|chev|sheaf|jeff|shiv|cheap|chip)\b|^(?:chef|chief)\b|(?:हे|हेलो|हाय|ओके)\s*(?:शेफ|चेफ|चीफ)/i;
 const WAKE_G=new RegExp(WAKE_RE.source,'gi');
+const afterWake=x=>{let end=0;for(const m of x.matchAll(WAKE_G))end=m.index+m[0].length;return end?x.slice(end):x};
+/* mic check: a plain log of what the browser really does, for when “Hey Chef” stays silent */
+const MIC={log:[],err:''};
+function micLog(m){MIC.log.unshift(new Date().toTimeString().slice(0,8)+'  '+m);MIC.log.length=Math.min(MIC.log.length,40);paintMic()}
+function micReport(){return [
+  'Speech support: '+(SR?'yes':'NO'),
+  'Opened from: '+location.protocol+(window.isSecureContext?' (secure)':' (NOT secure)'),
+  '“Hey Chef” switch: '+(PREF.wake?'on':'OFF'),
+  'Mic running: '+(recOn?'yes':'no')+(V.blocked?' (blocked)':'')+(V.needGesture?' (tap the screen once)':''),
+  'Language: '+PREF.lang,
+  'Last error: '+(MIC.err||'none'),
+  'Browser: '+navigator.userAgent,'',...MIC.log].join('\n')}
+function paintMic(){const el=document.getElementById('mic-out');if(el)el.textContent=micReport()}
+function openMicCheck(){
+  if(document.getElementById('miccheck'))return;
+  const el=document.createElement('div');el.id='miccheck';el.setAttribute('role','dialog');el.setAttribute('aria-label','Mic check');
+  el.innerHTML='<b>Mic check</b><p>Say “Hey Chief, open plan”, wait 5 seconds, then screenshot this.</p><pre id="mic-out"></pre><button class="btn p press" type="button">Close</button>';
+  el.querySelector('button').onclick=()=>{clearInterval(el._t);el.remove()};
+  document.getElementById('app').parentNode.appendChild(el);
+  PREF.wake=true;V.userOff=false;V.blocked=false;V.needGesture=false;V.gestured=true;savePrefs();startRec(true);
+  el._t=setInterval(paintMic,500);paintMic();
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-miccheck]'))openMicCheck()});
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9\u0900-\u097f ]/g,' ').replace(/\s+/g,' ').trim();
 
 /* the mic runs only when it has a reason to: a tap, “Hey Chef” mode, or hands-free cooking */
@@ -1473,16 +1500,17 @@ function want(){return !!SR&&!V.blocked&&!V.needGesture&&(awakeNow()||(PREF.wake
 function scheduleStart(ms){clearTimeout(startT);startT=setTimeout(()=>startNow(true),ms)}
 function startNow(retry){
   if(!want()||recOn||speaking||document.hidden||!rec)return;
-  try{rec.start()}catch(e){if(retry&&!recOn){clearTimeout(startT);startT=setTimeout(()=>startNow(false),350)}}
+  try{rec.start()}catch(e){micLog('start failed: '+e.name);if(retry&&!recOn){clearTimeout(startT);startT=setTimeout(()=>startNow(false),350)}}
 }
 function initRec(){
   if(!SR||rec)return;
   rec=new SR();rec.lang=PREF.lang;rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
-  rec.onstart=()=>{recOn=true;V.sid++;V.seen.clear();paintWake()};
+  rec.onstart=()=>{micLog('mic started');recOn=true;V.sid++;V.seen.clear();paintWake()};
   rec.onresult=onResult;
-  rec.onend=()=>{recOn=false;clearTimeout(V.stableT);paintWake();if(want()&&!speaking)scheduleStart(V.fails>2?2500:60)};
+  rec.onend=()=>{micLog('mic stopped');recOn=false;clearTimeout(V.stableT);paintWake();if(want()&&!speaking)scheduleStart(V.fails>2?2500:60)};
   rec.onerror=e=>{
     const er=e&&e.error;
+    micLog('error: '+er);if(er!=='aborted'&&er!=='no-speech')MIC.err=er;
     if(er==='not-allowed'||er==='service-not-allowed'){recOn=false;if(V.gestured){V.blocked=true;caption('Microphone is blocked. Allow it in the browser address bar, then tap the mic again.','CHEF AI')}else V.needGesture=true;syncRec();return}
     if(er==='audio-capture'){recOn=false;V.blocked=true;caption('No microphone found.','CHEF AI');syncRec();return}
     if(er==='network'){V.fails++;if(V.fails===3)caption('Voice needs an internet connection.','CHEF AI')}
@@ -1612,6 +1640,8 @@ document.addEventListener('submit',e=>{if(e.target.id==='vs-form'){e.preventDefa
 document.addEventListener('focusin',e=>{if(e.target.id==='vs-in'){V.typing=true}});
 
 function onResult(e){
+  const last=e.results[e.results.length-1];
+  if(last&&last[0]){const h=last[0].transcript.trim();micLog((speaking?'ignored (Chef talking): ':last.isFinal?'heard: ':'hearing: ')+h+(WAKE_RE.test(h.toLowerCase())?'  ✓ wake word':''))}
   if(speaking||Date.now()<V.quietUntil)return;
   V.fails=0;
   const n=e.results.length;
@@ -1632,7 +1662,7 @@ function onResult(e){
   if(txt!==V.heard){V.heard=txt;V.gotAny=true;V.done=false;paintWake()}
   clearTimeout(V.stableT);
   /* if nothing new arrives, treat it as final: quick for one-word commands, patient while someone lists ingredients */
-  const c=txt.toLowerCase().replace(WAKE_G,' ').replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim();
+  const c=afterWake(txt.toLowerCase()).replace(WAKE_G,' ').replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim();
   if(!c)return;                                          /* only the wake word so far: keep listening */
   const listing=/\b(i have|i got|i've|only|with|using|add|and)\b/.test(c);
   V.stableT=setTimeout(()=>{if(keys.some(k=>V.seen.has(k))||!awakeNow()||speaking)return;keys.forEach(k=>V.seen.add(k));handleHeard(txt,[txt])},listing?1800:canonical(c)&&c.split(' ').length<=3?450:1100);
@@ -1678,7 +1708,7 @@ function handleHeard(raw,alts,typedIn){
   let pick=t;
   if(wakeAlt)pick=clean(wakeAlt);
   else for(const x of [raw,...alts]){const c=clean(x);if(cookIntent(c)||canonical(c)){pick=c;break}}
-  t=pick.replace(WAKE_G,' ').replace(/\s+/g,' ').trim().replace(/^(?:(?:please|okay|ok|so|um|uh|can you|could you|would you|will you)\s+)+/,'').replace(/\s+please$/,'');
+  t=afterWake(pick).replace(WAKE_G,' ').replace(/\s+/g,' ').trim().replace(/^(?:(?:please|okay|ok|so|um|uh|can you|could you|would you|will you)\s+)+/,'').replace(/\s+please$/,'');
   V.gotAny=true;
   if(!t){                                                /* just “Hey Chef”: stay quiet so the next words aren't lost */
     wake(12000);V.heard='';paintWake();
@@ -1784,7 +1814,8 @@ async function adaptSmart(t){
 }
 /* settings actions */
 let keyState={t:'',cls:''};
-function openSettings(){go('settings')}function closeSettings(){}
+function openSettings(){go('settings')}
+setTimeout(()=>{const base=VIEWS.settings;VIEWS.settings=()=>base().replace(/<div class="body[^"]*"[^>]*>/,m=>m+'<button class="btn s press" type="button" data-miccheck style="flex-shrink:0;height:48px">Mic check · “Hey Chef” not working?</button>')},0);function closeSettings(){}
 async function saveKey(){
   const g=id=>(($(id)||{}).value||'').trim(),k=g('#keyin'),m=g('#modelin'),bu=g('#basein');
   if(!k){AI.keys[AI.p]='';saveAI();keyState={t:'Key removed',cls:''};render();return}
