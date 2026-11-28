@@ -755,10 +755,21 @@ svg.ill{display:block;width:100%;height:100%;overflow:visible}
 .ob-form .seg button{font-size:14px}
 
 
+/* ===== v24: cook-with results ===== */
+.cw{display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+.cw .label{margin:4px 0 0}
+.cw .recipe{text-align:left;flex-shrink:0;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.cw .recipe:active{transform:scale(.97)}
+.cw-tag{display:inline-block;margin-top:2px;font-size:13px;font-weight:700;color:var(--ink-2)}
+.cw-tag.ok{color:#fff;background:#2f6b45;border-radius:999px;padding:2px 10px}
+.cw-note{font-size:12px;margin:0}
+.cw.fresh .recipe{animation:cwIn 240ms cubic-bezier(.23,1,.32,1) backwards;animation-delay:calc(var(--i) * 40ms)}
+@keyframes cwIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
+
 /* ===== v19: voice — listening sheet, pill, bar ===== */
 #vs{position:absolute;inset:0;z-index:44;display:none;align-items:flex-end;background:rgba(34,34,34,.4);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #vs.on{display:flex;animation:fade .2s ease-out}
-.vs-card{position:relative;width:100%;background:#fff;border-radius:32px 32px 0 0;padding:12px 24px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 -16px 48px rgba(34,34,34,.22);animation:sheetUp .4s var(--ios)}
+.vs-card{position:relative;width:100%;background:#fff;border-radius:32px 32px 0 0;padding:12px 24px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 -16px 48px rgba(34,34,34,.22);animation:sheetUp .28s cubic-bezier(.32,.72,0,1)}
 .vs-card>*{flex-shrink:0}
 .vs-grab{width:40px;height:5px;border-radius:3px;background:#E3D8CC}
 .vs-x{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:22px;background:#F5EEE6;display:flex;align-items:center;justify-content:center;font-size:18px}
@@ -1172,6 +1183,20 @@ mk('jeerarice','Jeera Rice','Indian','veg',20,'Easy','Basmati rice:1 cup:rice;Cu
 mk('dalmakhani','Dal Makhani','Indian','veg',60,'Medium','Black lentils:¾ cup:lentil;Tomatoes:3 pc:tomato;Butter:3 tbsp:butter;Cream or milk:½ cup:milk;Onion:1 pc:onion;Garlic:4 cloves:garlic;Ginger:1 inch:ginger',[['Boil the lentils.','Cook soaked lentils until completely soft.','Mash easily between two fingers.',2400,'Boil lentils','LOW HEAT'],['Cook the masala.','Fry onion, garlic, ginger and tomato in butter.','Oil separates at the edges.',420,'Cook masala','MEDIUM HEAT'],['Simmer together.','Add the lentils and simmer, mashing a few against the pan.','Thick, creamy and deep orange-brown.',1200,'Simmer dal','LOW HEAT'],['Finish with butter and cream.','Stir in butter and cream just before serving.','A white swirl on a velvety dal.']]);
 mk('roti','Chapati','Indian','veg',25,'Easy','Whole wheat flour:2 cups:flour;Butter or ghee:1 tbsp:butter',[['Knead the dough.','Mix flour, salt and water into a soft dough.','Soft, smooth and slightly tacky.'],['Rest the dough.','Cover and let it rest.','Dough feels relaxed and stretchy.',1200,'Rest dough','REST'],['Roll the chapatis.','Divide into balls and roll into thin rounds.','Even, thin circles.'],['Cook on a hot pan.','Cook each side until it puffs, then brush with ghee.','Light brown spots and a gentle puff.',90,'Cook chapati','HIGH HEAT']]);
 mk('poha','Kanda Poha','Indian','vegan',15,'Easy','Poha:2 cups:poha;Onion:1 pc:onion;Potato:1 pc:potato;Peanuts:2 tbsp:peanut;Green chili:1 pc:chili;Lime:1 pc:lime',[['Rinse the poha.','Rinse in a sieve until soft, then drain well.','Flakes bend easily but stay whole.',120,'Soften poha','REST'],['Fry peanuts and mustard.','Crackle the mustard seeds, then fry the peanuts.','Golden peanuts and popping seeds.',90,'Fry peanuts','MEDIUM HEAT'],['Cook onion and potato.','Add chili, onion, potato and turmeric.','Potato tender and onion soft.',300,'Cook veg','MEDIUM HEAT'],['Fold in the poha.','Add the poha and salt, mix gently and steam covered.','Bright yellow with no dry flakes.',120,'Steam poha','LOW HEAT'],['Finish with lime.','Squeeze lime over and top with coriander and sev.','Fluffy, bright and fragrant.']]);
+RECIPES.push(
+ {id:'otchutney',title:'Onion Tomato Chutney',cuisine:'Indian',diet:'vegan',time:20,serv:2,level:'Easy',tag:'2 INGREDIENTS',kw:['chutney'],
+  ing:[['Onions','2 pc','onion'],['Tomatoes','3 pc','tomato']],
+  steps:[
+   {t:'Chop the onions and tomatoes.',d:'Rough pieces are fine, they cook down.',cue:'Pieces about the size of a coin.',timer:null},
+   {t:'Fry the onions.',d:'Heat a spoon of oil and cook the onions with a pinch of salt.',cue:'Soft and light golden.',timer:['Fry onions',360,'MEDIUM HEAT']},
+   {t:'Cook down the tomatoes.',d:'Add the tomatoes and stir now and then.',cue:'Mushy, with oil showing at the edges.',timer:['Cook tomatoes',480,'LOW HEAT']},
+   {t:'Mash and season.',d:'Mash with a spoon, or blend once cool. Add salt to taste.',cue:'Thick enough to scoop.',timer:null}]},
+ {id:'otsalad',title:'Onion Tomato Salad',cuisine:'Indian',diet:'vegan',time:5,serv:2,level:'Easy',tag:'NO COOK',kw:['salad','kachumber'],
+  ing:[['Onion','1 pc','onion'],['Tomatoes','2 pc','tomato']],
+  steps:[
+   {t:'Dice the onion and tomatoes.',d:'Cut both small and even.',cue:'Pieces about the size of a pea.',timer:null},
+   {t:'Season and toss.',d:'Add salt and a few drops of oil, then mix.',cue:'Glossy and evenly mixed.',timer:null}]}
+);
 /* extra voice keywords, so “dosa”, “momo”, “chapati”, “dal makhani” all land on the right dish */
 Object.entries({dal:['dal','daal'],dalmakhani:['dal makhani','makhani'],paneerbm:['butter masala','paneer butter'],whitepasta:['white sauce','alfredo'],pizza:['pizza'],palakpaneer:['palak','saag'],dosa:['dosa','dosai'],paneerrice:['paneer fried'],aloogobi:['aloo gobi','gobi'],tandoori:['tandoori'],momos:['momo','momos','dumpling'],chowmein:['chowmein','chow mein'],samosa:['samosa'],jeerarice:['jeera'],roti:['roti','chapati','chapatti','phulka'],poha:['poha','kanda']}).forEach(([id,k])=>{const r=RECIPES.find(x=>x.id===id);if(r)r.kw.push(...k)});
 /* best match = the recipe whose keywords cover the most of what was said (so “dal makhani” never lands on Dal Tadka) */
@@ -1439,7 +1464,7 @@ P.send='<path d="M4.5 12.2 19.5 5l-4.6 14-3.2-5.6z"/><path d="M11.7 13.4 19.5 5"
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,recOn=false,recWanted=false,startT=null;
 const V={sid:0,seen:new Set(),lastTxt:'',lastAt:0,awake:false,awakeUntil:0,awakeT:null,oneShot:false,quietUntil:0,spoken:'',spokenAt:0,greetAt:0,fails:0,gestured:false,blocked:false,userOff:false,needGesture:false,ready:false,heard:'',sheet:false,gotAny:false,done:false,typing:false,tapAt:0,stableT:null,doneT:null};
-const WAKE_RE=/(?:^|\b)(?:hey|hi|hello|ok|okay|hay|hei)[\s,]*(?:chef|chief|shef|sheff|cheff|chaf|shaf|chev)\b|^chef\b|(?:हे|हेलो|हाय|ओके)\s*(?:शेफ|चेफ)/i;
+const WAKE_RE=/(?:^|\b)(?:hey|hi|hello|ok|okay|hay|hei)[\s,]*(?:chef|chief|cheif|chiff|shef|sheff|cheff|chaf|shaf|chev|sheaf|jeff|shiv|cheap|chip)\b|^(?:chef|chief)\b|(?:हे|हेलो|हाय|ओके)\s*(?:शेफ|चेफ|चीफ)/i;
 const WAKE_G=new RegExp(WAKE_RE.source,'gi');
 const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9\u0900-\u097f ]/g,' ').replace(/\s+/g,' ').trim();
 
@@ -1463,6 +1488,8 @@ function initRec(){
     if(er==='network'){V.fails++;if(V.fails===3)caption('Voice needs an internet connection.','CHEF AI')}
   };
 }
+/* watchdog: if the browser drops the mic and the restart fails, bring it back so “Hey Chef” never goes deaf */
+setInterval(()=>{if(want()&&!recOn&&!speaking&&!document.hidden){initRec();startNow(false)}},2000);
 function syncRec(){
   recWanted=want();
   if(SR){
@@ -1490,7 +1517,7 @@ function sleepNow(){
   V.awake=false;V.heard='';V.done=false;clearTimeout(V.stableT);syncRec();
   if(quiet){V.tapAt=0;caption('I didn’t hear anything. Tap the mic and try again.','CHEF AI')}
 }
-function wake(ms=12000,quiet){const was=V.awake&&Date.now()<V.awakeUntil;V.done=false;if(!quiet)V.sheet=true;wakeUp(ms);if(!was&&!quiet)chime()}
+function wake(ms=12000,quiet){const was=V.awake&&Date.now()<V.awakeUntil;V.done=false;if(!quiet)V.sheet=true;wakeUp(ms);if(!was&&!quiet){chime();buzz(30);if(S.screen==='scan'||S.screen==='adapt'||alwaysAwake())caption('Listening…','CHEF AI')}}
 function chime(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(660,a.currentTime);o.frequency.exponentialRampToValueAtTime(990,a.currentTime+.12);o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.001,a.currentTime);g.gain.exponentialRampToValueAtTime(.12,a.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.2);o.start();o.stop(a.currentTime+.22);setTimeout(()=>{try{a.close()}catch(e){}},500)}catch(e){}}
 /* every mic button in the app ends up here */
 function talk(){
@@ -1588,24 +1615,27 @@ function onResult(e){
   if(speaking||Date.now()<V.quietUntil)return;
   V.fails=0;
   const n=e.results.length;
-  /* Android Chrome re-sends every earlier result on each event, so walk them all and skip the ones already handled */
+  /* Android Chrome re-sends every earlier result on each event, so walk them all and skip the ones already handled.
+     Desktop Chrome splits one sentence into several interim chunks, so those are joined before reading. */
+  const pend=[],keys=[];
   for(let i=0;i<n;i++){
     const r=e.results[i],txt=((r[0]&&r[0].transcript)||'').trim(),key=V.sid+':'+i;
     if(!txt||V.seen.has(key))continue;
-    if(!r.isFinal){
-      if(i!==n-1)continue;
-      if(awakeNow()){
-        if(txt!==V.heard){V.heard=txt;V.gotAny=true;V.done=false;paintWake()}
-        clearTimeout(V.stableT);
-        /* if nothing new arrives, treat it as final instead of waiting for the engine: quick for one-word commands, a touch longer for sentences */
-        const c=txt.toLowerCase().replace(/[.,!?]/g,'').trim();
-        V.stableT=setTimeout(()=>{if(V.seen.has(key)||!awakeNow()||speaking)return;V.seen.add(key);handleHeard(txt,[txt])},canonical(c)&&c.split(' ').length<=3?450:1100);
-      }else if(WAKE_RE.test(txt.toLowerCase())&&!V.seen.has(key+'w')){V.seen.add(key+'w');wake(12000)}
-      continue}
+    if(!r.isFinal){pend.push(txt);keys.push(key);continue}
     clearTimeout(V.stableT);
     V.seen.add(key);
     handleHeard(txt,Array.from(r,a=>a.transcript.trim()));
   }
+  if(!pend.length||speaking)return;
+  const txt=pend.join(' ').replace(/\s+/g,' ').trim();
+  if(!awakeNow()){if(!WAKE_RE.test(txt.toLowerCase()))return;wake(12000)}
+  if(txt!==V.heard){V.heard=txt;V.gotAny=true;V.done=false;paintWake()}
+  clearTimeout(V.stableT);
+  /* if nothing new arrives, treat it as final: quick for one-word commands, patient while someone lists ingredients */
+  const c=txt.toLowerCase().replace(WAKE_G,' ').replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim();
+  if(!c)return;                                          /* only the wake word so far: keep listening */
+  const listing=/\b(i have|i got|i've|only|with|using|add|and)\b/.test(c);
+  V.stableT=setTimeout(()=>{if(keys.some(k=>V.seen.has(k))||!awakeNow()||speaking)return;keys.forEach(k=>V.seen.add(k));handleHeard(txt,[txt])},listing?1800:canonical(c)&&c.split(' ').length<=3?450:1100);
 }
 
 /* number words (English + Hinglish) for “timer for five minutes” */
@@ -1647,20 +1677,19 @@ function handleHeard(raw,alts,typedIn){
   if(!typedIn&&!hasWake&&!awakeNow())return;             /* asleep: ignore everything except “Hey Chef” */
   let pick=t;
   if(wakeAlt)pick=clean(wakeAlt);
-  else for(const x of alts){const c=clean(x);if(canonical(c)){pick=c;break}}
+  else for(const x of [raw,...alts]){const c=clean(x);if(cookIntent(c)||canonical(c)){pick=c;break}}
   t=pick.replace(WAKE_G,' ').replace(/\s+/g,' ').trim().replace(/^(?:(?:please|okay|ok|so|um|uh|can you|could you|would you|will you)\s+)+/,'').replace(/\s+please$/,'');
   V.gotAny=true;
-  if(!t){                                                /* just “Hey Chef” */
-    wake(12000);V.heard='';
-    if(now-V.greetAt>10000){V.greetAt=now;say(S.screen==='home'?'Yes? What are we cooking?':S.screen==='cook'?'Yes, go ahead.':'Yes, I’m listening.')}
-    else caption('Listening…','CHEF AI');
+  if(!t){                                                /* just “Hey Chef”: stay quiet so the next words aren't lost */
+    wake(12000);V.heard='';paintWake();
+    caption('Yes? I’m listening.','CHEF AI');
     return}
   const sheet=vsOpen();
   V.heard=raw;V.done=true;
   if(!typedIn){if(hasWake)wake(1400,true);else if(!alwaysAwake())wakeUp(1400);V.oneShot=true}
   clearTimeout(V.doneT);paintWake();setTimeout(()=>{V.sheet=false;paintWake()},typedIn?0:1100);
   S.cmds++;if(!sheet)youSaid(raw);$('#heard')&&($('#heard').textContent='“'+raw+'”');
-  command(canonical(t)||t);
+  command(cookIntent(t)?t:(canonical(t)||t));
 }
 
 /* ---------- AI layer: bring your own provider (key stays in this browser) ---------- */
@@ -1786,6 +1815,8 @@ function ingVoice(t){
   say((added.length?rnd(['Got it: ','Okay, ','Noted: '])+added.join(', ')+'. ':'')+(removed.length?'No '+removed.join(', ')+'. ':'')+(m.length?`Still checking: ${m.slice(0,3).join(', ')}${m.length>3?' and more':''}. Do you have those?`:'That’s everything. Say start cooking!'));
   wakeUp(12000);return true}
 function command(t){
+  if(cookWith(t))return;
+  if(S.screen==='pantry'&&pickResult(t))return;
   if(S.screen==='detail'&&ingVoice(t))return;
   if(pantryVoice(t))return;
   const mn=t.match(/^(?:(?:go to|open|show|show me|take me to|switch to)\s+)?(?:the\s+|my\s+)?(home|scanner|scan|camera|recipes?|timers?|profile|settings)(?:\s+(?:page|screen|tab))?$/);
@@ -1831,7 +1862,7 @@ function command(t){
     return adaptVoice(t);
   }
   const hit=kwBest(t)||(has(t,'quick','fast','easy','pasta','craving','hungry','dinner','cook','recipe','show')?RECIPES[0]:null);
-  if(hit&&(S.screen==='home'||S.screen==='results'||S.screen==='detail'||S.screen==='scan')){
+  if(hit&&(S.screen==='home'||S.screen==='results'||S.screen==='detail'||S.screen==='scan'||S.screen==='pantry')){
     openRecipe(hit.id);return say(`How about ${hit.title}? It takes ${hit.time} minutes and ${ingCount(hit)}. Say start cooking when you’re ready, or tell me how to change it.`).then(()=>wakeUp(10000))
   }
   if(has(t,'browse','recipes'))return go('results');
@@ -1870,6 +1901,80 @@ function pantryAddKey(k){if(!PANTRY[k]){PANTRY[k]={n:PANTRY_ALL[k]||k,t:Date.now
 function pantryDel(k){const n=PANTRY_ALL[k];if(PANTRY[k]){delete PANTRY[k];S.found.delete(k);savePantry()}return n}
 const canCook=()=>RECIPES.filter(r=>r.ing.every(i=>isHave(i[2])));
 const pantryNames=()=>Object.keys(PANTRY).sort((a,b)=>PANTRY[b].t-PANTRY[a].t).map(k=>PANTRY_ALL[k]);
+/* ---- “I only have onion and tomatoes, what can I cook?” ---- */
+const MISHEARD={oionon:'onion',oinion:'onion',onoin:'onion',onian:'onion',union:'onion',unions:'onion',tomatos:'tomato',tomatoe:'tomato',tamato:'tomato',panir:'paneer',panner:'paneer'};
+const NOTFOOD=new Set('what with have only just cook make some using from recipe dish please there these them give show tell say can could should today tonight right want need home kitchen price break spice sauce serve water'.split(' '));
+/* one typo is forgiven in words of five letters or more */
+function near(a,b){if(a===b)return true;if(a.length<5||Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;
+  return a.slice(i+1)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||a.slice(i)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))}
+function findIngredients(t){
+  let s=' '+t.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ')+' ';
+  s=s.replace(/ (?:no|without|dont have|don t have|do not have|not) [a-z]+/g,' ');
+  const vocab={};
+  Object.keys(PANTRY_ALL).forEach(k=>{vocab[k]=k;vocab[PANTRY_ALL[k].toLowerCase()]=k});
+  Object.assign(vocab,SYN,MISHEARD);
+  const found=[],add=k=>{if(!found.includes(k))found.push(k)};
+  Object.keys(vocab).filter(w=>w.includes(' ')).sort((a,b)=>b.length-a.length).forEach(w=>{if(s.includes(' '+w+' ')){add(vocab[w]);s=s.replace(' '+w+' ',' ')}});
+  s.trim().split(' ').forEach(w=>{
+    if(!w||NOTFOOD.has(w))return;
+    const forms=[w,w.replace(/s$/,''),w.replace(/es$/,'')];
+    let hit=forms.find(f=>vocab[f]);
+    if(!hit)hit=Object.keys(vocab).find(v=>forms.some(f=>near(f,v)));
+    if(hit)add(vocab[hit]);
+  });
+  return found;
+}
+function cookIntent(t){
+  if(S.screen==='adapt'||/\b(how|what am i missing|what do i need|what else|missing|swap|substitute|replace|timer)\b/.test(t))return false;
+  const ask=/\b(what|whta|wat)\b.*\b(cook|make|prepare)\b/.test(t)||/\b(say|tell|show|suggest)\b.*\bi (can )?(cook|make)\b/.test(t)||/\b(kya|ke) (bana|banau|pak|pakau)/.test(t);
+  if(ask)return true;
+  if(S.screen==='cook')return false;
+  return /\b(only (have|got)|(have|got) only|just have|i've only got|ive only got)\b/.test(t)||/\b(recipes?|dish(es)?|something|cook|make)\b.*\b(with|using|from)\b/.test(t)||/\bi (have|got)\b.*\b(recipes?|cook|make)\b/.test(t);
+}
+/* recipes ranked by how many of the named ingredients they use, then by how little is missing */
+function matches(){
+  const cw=S.cw,mine=Object.keys(PANTRY),said=cw?cw.keys:mine,basis=new Set(cw&&cw.only?cw.keys:mine.filter(k=>!S.not.has(k)).concat(said));
+  return RECIPES.filter(r=>okDiet(r)&&!allergyHit(r)).map(r=>{
+    const keys=[...new Set(r.ing.map(i=>i[2]))];
+    return {r,used:keys.filter(k=>said.includes(k)).length,miss:keys.filter(k=>!basis.has(k)),total:keys.length}
+  }).filter(m=>m.used).sort((a,b)=>(!!a.miss.length-!!b.miss.length)||b.used-a.used||a.miss.length-b.miss.length||a.total-b.total).slice(0,6);
+}
+const keyName=k=>(PANTRY_ALL[k]||k).toLowerCase();
+const listAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function cookWith(t){
+  if(!cookIntent(t))return false;
+  const keys=findIngredients(t);
+  const general=/\b(what|whta|wat)\b.*\b(cook|make|prepare)\b/.test(t);
+  if(!keys.length&&!general)return false;                 /* e.g. “make something with leftovers”: let the usual handlers try */
+  keys.forEach(k=>{pantryAddKey(k);S.not.delete(k)});
+  S.cw=keys.length?{keys,only:/\bonly\b|\bjust\b/.test(t),fresh:true}:null;
+  S.cwFresh=true;
+  if(S.inCook){S.inCook=false;S.handsfree=false;keepAwake(false)}
+  go('pantry');
+  const b=$('.body');if(b)b.scrollTop=0;
+  const m=matches(),ready=m.filter(x=>!x.miss.length),lead=keys.length?`Added ${listAnd(keys.map(keyName))} to your kitchen. `:'';
+  let msg;
+  if(!Object.keys(PANTRY).length)msg='Your kitchen is empty. Tell me what you have, like “I only have onion and tomato”.';
+  else if(ready.length)msg=`${lead}You can make ${listAnd(ready.slice(0,3).map(x=>x.r.title))}. Say “open the first one”.`;
+  else if(m.length)msg=`${lead}Closest is ${m[0].r.title}. You still need ${listAnd(m[0].miss.slice(0,3).map(keyName))}${m[0].miss.length>3?' and more':''}.`;
+  else msg=`${lead}I don’t have a saved recipe for that yet. Try the AI Recipe tab.`;
+  say(msg).then(()=>wakeUp(12000));
+  return true;
+}
+/* “open the second one” */
+function pickResult(t){
+  const m=t.match(/\b(first|second|third|1st|2nd|3rd)\b/);
+  if(!m||!/\b(open|show|cook|make|start|one|recipe)\b/.test(t))return false;
+  const x=matches()[{first:0,'1st':0,second:1,'2nd':1,third:2,'3rd':2}[m[1]]];
+  if(!x)return false;
+  openRecipe(x.r.id);askIngredients();return true;
+}
+function matchSection(){
+  if(!Object.keys(PANTRY).length)return '';
+  const m=matches(),fresh=S.cwFresh;S.cwFresh=false;
+  const head=S.cw?`With ${listAnd(S.cw.keys.map(keyName))}${S.cw.only?' only':''}`:'What you can cook';
+  return `<section class="cw ${fresh?'fresh':''}" aria-label="Recipes you can make"><div class="label">${esc(head)}</div>${m.map((x,i)=>`<button class="card recipe press" style="--i:${i}" data-recipe="${x.r.id}"><div class="ph ${photoOf(x.r.id)?'photo':''}"${photoStyle(x.r.id)}></div><div style="flex:1;min-width:0;text-align:left"><b>${esc(x.r.title)}</b><small>${x.r.time} min · ${x.r.level}</small><span class="cw-tag ${x.miss.length?'':'ok'}">${x.miss.length?'Need '+esc(x.miss.slice(0,3).map(keyName).join(', '))+(x.miss.length>3?` +${x.miss.length-3}`:''):'Ready to cook'}</span></div></button>`).join('')||'<p class="note2">No saved recipe uses these yet. Try the AI Recipe tab.</p>'}<p class="note2 cw-note">Assumes you have salt, oil and water.</p></section>`;
+}
 /* voice, on any screen: “add tomato and onion to my kitchen”, “I have paneer”, “remove milk”, “what’s in my kitchen” */
 function pantryVoice(t){
   const KW='(?:kitchen|pantry|inventory|fridge|stock)';
@@ -1893,9 +1998,10 @@ function pantryScreen(){
   return `${status()}<div class="body"><div class="hdr">${backBtn('home')}<h2>My kitchen</h2></div>
    <p class="note2">Add what you keep at home, even before you shop. I’ll tick these off in every recipe and only ask about the rest.</p>
    <form class="padd" id="pform"><input id="pin" class="field" placeholder="Add ingredients, e.g. tomato, onion" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Add ingredients"><button class="btn p press" type="submit">Add</button></form>
+   ${matchSection()}
    ${keys.length?`<div class="label">In your kitchen · ${keys.length}</div><div class="chips">${keys.map(k=>`<button class="chip on press" data-pdel="${k}" aria-label="Remove ${esc(PANTRY_ALL[k])}">${ingIcon(k)}${esc(PANTRY_ALL[k])} ${ic('x')}</button>`).join('')}</div>`:emptyState('pantry','Your kitchen is empty','Add ingredients below, or say “add tomato and onion to my kitchen”.','card')}
    ${PCAT.map(([t,ks])=>`<div class="label">${t}</div><div class="chips">${ks.map(k=>`<button class="chip press ${PANTRY[k]?'on':''}" data-ptog="${k}" aria-pressed="${!!PANTRY[k]}">${ingIcon(k)}${PANTRY_ALL[k]}${PANTRY[k]?ic('check'):''}</button>`).join('')}</div>`).join('')}
-  </div><div class="bottom"><button class="btn p press" data-go="results">${keys.length?`See what I can cook · ${n} ready`:'Browse recipes'}</button></div>`;
+  </div><div class="bottom"><button class="btn p press" data-go="results">${keys.length?`All recipes · ${n} ready`:'Browse recipes'}</button></div>`;
 }
 function askIngredients(){
   const r=R();if(!r)return;
@@ -1904,7 +2010,7 @@ function askIngredients(){
   const lead=have?`${have} of ${r.ing.length} are already in your kitchen. `:'';
   say(`${lead}Do you have ${miss.slice(0,3).join(', ')}${miss.length>3?' and more':''}? Say “I have everything”, or tell me what you have.`).then(()=>{if(S.screen==='detail')wakeUp(15000)});
 }
-document.addEventListener('submit',e=>{if(e.target.id==='pform'){e.preventDefault();const i=$('#pin'),v=i.value.trim();if(!v)return;const added=pantryAdd(splitItems(v),true);render();const n=$('#pin');if(n)n.focus();caption(added.length?`Added ${added.join(', ')}.`:'Already in your kitchen.','CHEF AI')}});
+document.addEventListener('submit',e=>{if(e.target.id==='pform'){e.preventDefault();const i=$('#pin'),v=i.value.trim();if(!v)return;if(cookIntent(v.toLowerCase())){cookWith(v.toLowerCase());return}S.cw=null;const added=pantryAdd(splitItems(v),true);render();const n=$('#pin');if(n)n.focus();caption(added.length?`Added ${added.join(', ')}.`:'Already in your kitchen.','CHEF AI')}});
 
 
 /* ---------- navigation ---------- */
@@ -1925,11 +2031,12 @@ function dishRender(prev,next){
 function go(s){
   if(s!=='scan')S.upImg=null;
   if(s!==S.screen){if(S.screen==='scan'&&s!=='scan')stopStream(true);}
+  if(!['pantry','detail','cook','adapt'].includes(s))S.cw=null;
   const _p=S.screen;S.screen=s;dishRender(_p,s);
   if(s==='scan')startCamera('environment');
   if(s==='cook'&&S.gestures)startCamera('user',true);
 }
-function openRecipe(id){if(S.screen!=='results')S.found=new Set();S.not=new Set();if(['home','results','plan','ai','journal','learn'].includes(S.screen))S.from=S.screen;S.rid=id;S.step=0;S.adapt=null;S.applied=false;S.timers=S.timers.filter(t=>t.keep);go('detail')}
+function openRecipe(id){if(S.screen!=='results')S.found=new Set();S.not=new Set();if(S.screen==='pantry'&&S.cw&&S.cw.only)S.not=new Set(Object.keys(PANTRY).filter(k=>!S.cw.keys.includes(k)));if(['home','results','plan','ai','journal','learn','pantry'].includes(S.screen))S.from=S.screen;S.rid=id;S.step=0;S.adapt=null;S.applied=false;S.timers=S.timers.filter(t=>t.keep);go('detail')}
 
 /* ---------- timers ---------- */
 function addTimer(name,secs,sub,step){
@@ -2458,8 +2565,8 @@ document.addEventListener('click',e=>{
     caption('Done.','CHEF AI');render();return}
   if(t.dataset.recipe){openRecipe(t.dataset.recipe);askIngredients();return}
   if(t.dataset.say){S.cmds++;command(t.dataset.say);return}
-  if(t.dataset.pdel){pantryDel(t.dataset.pdel);render();return}
-  if(t.dataset.ptog){const k=t.dataset.ptog;PANTRY[k]?pantryDel(k):pantryAddKey(k);render();return}
+  if(t.dataset.pdel){S.cw=null;pantryDel(t.dataset.pdel);render();return}
+  if(t.dataset.ptog){S.cw=null;const k=t.dataset.ptog;PANTRY[k]?pantryDel(k):pantryAddKey(k);render();return}
   if(t.dataset.add){S.found.add(t.dataset.add);render();return}
   if(t.dataset.rm){S.found.delete(t.dataset.rm);render();return}
   if(t.dataset.rate){rate(+t.dataset.rate);return}
@@ -2555,7 +2662,7 @@ function route(){
 }
 const GUIDE_STEPS=[
  {n:1,t:'Wake me up',d:'Say “Hey Chef”, or tap the Voice pill at the top. When it glows coral, I’m listening.',say:['“Hey Chef”']},
- {n:2,t:'Ask for anything',d:'Speak naturally while you cook. Try these:',say:['“Show me a quick pasta”','“Open scan”','“I have tomato and onion”','“What am I missing?”']},
+ {n:2,t:'Ask for anything',d:'Speak naturally while you cook. Try these:',say:['“Show me a quick pasta”','“Open scan”','“I only have onion and tomato, what can I cook?”','“What am I missing?”']},
  {n:3,t:'Run the cooking',d:'Once cooking starts, keep your hands in the pan.',say:['“Next”','“Repeat”','“Set a timer for 10 minutes”','“How much time is left?”']}];
 const GUIDE_HTML=sl=>`<div class="guide"><h1>${sl.t}</h1><p class="g-sub">${sl.p}</p>
   ${GUIDE_STEPS.map(g=>`<div class="g-step"><span class="g-n">${g.n}</span><div><b>${g.t}</b><p>${g.d}</p><div class="g-say">${g.say.map(x=>`<span class="say-chip">${x}</span>`).join('')}</div></div></div>`).join('')}
