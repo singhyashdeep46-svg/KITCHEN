@@ -759,6 +759,19 @@ svg.ill{display:block;width:100%;height:100%;overflow:visible}
 #miccheck b{font-size:20px}#miccheck p{margin:0;font-size:14px}
 #miccheck pre{flex:1;min-height:0;overflow:auto;margin:0;background:#f5eee6;border-radius:14px;padding:12px;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word}
 
+/* ===== v27: speed ===== */
+.screen.enter{animation-duration:.16s!important}
+.screen.enter .body>*{animation-duration:.24s!important;animation-delay:0s!important;animation-timing-function:cubic-bezier(.23,1,.32,1)!important}
+.screen.enter .body>*:nth-child(2){animation-delay:.03s!important}.screen.enter .body>*:nth-child(3){animation-delay:.06s!important}
+.screen.enter .body>*:nth-child(n+4){animation-delay:.09s!important}
+.screen.enter .bottom,.screen.enter .tabbar{animation:none!important}
+.screen.enter .pop{animation-duration:.24s!important;animation-delay:calc(var(--i,0)*30ms)!important}
+.screen.enter .hero{animation-duration:.28s!important}
+.screen.enter .tab.on svg{animation:none!important}
+/* off-screen cards are not drawn until you scroll to them */
+.body .card.recipe{content-visibility:auto;contain-intrinsic-size:auto 104px}
+#vs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
 /* ===== v24: cook-with results ===== */
 .cw{display:flex;flex-direction:column;gap:12px;flex-shrink:0}
 .cw .label{margin:4px 0 0}
@@ -1115,7 +1128,7 @@ let PXP={};try{PXP=JSON.parse(localStorage.getItem('ska-pxphotos')||'{}')}catch(
 const UNSPLASH_KEY='J5C5XmXCXF61TkiFrXFOuEAGeZrGjsM3Aw7X-ocdi1M'; /* public Access Key only, never put the Secret Key in this file */
 let PXKEY=UNSPLASH_KEY;try{PXKEY=localStorage.getItem('ska-px')||UNSPLASH_KEY}catch(e){}
 const photoOf=id=>PH[id]||PHOTO_URLS[id]||(PREF.illus?'':(PXP[id]||WP[id]))||artOf(id);
-const bgFor=id=>{const u=photoOf(id),a=artOf(id),q=x=>`url("${String(x).replace(/["\\\s<>]/g,'')}")`;return u&&u!==a?q(u)+','+q(a):q(a)};
+const bgFor=id=>{const own=PH[id]||PHOTO_URLS[id];if(own)return `url("${String(own).replace(/["\\\s<>]/g,'')}")`;const u=photoOf(id),a=artOf(id),q=x=>`url("${String(x).replace(/["\\\s<>]/g,'')}")`;return u&&u!==a?q(u)+','+q(a):q(a)};
 const keyOf=id=>photoOf(id)!==artOf(id)?'p':'a';
 const photoStyle=id=>` data-pid="${String(id).replace(/[^\w-]/g,'')}" data-pk="${keyOf(id)}" style="background-image:${bgFor(id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"`;
 /* swap photos in place so cards never flicker or re-render */
@@ -1458,7 +1471,7 @@ function say(text,opts={}){
     u.onend=done;u.onerror=done;setTimeout(()=>{try{speechSynthesis.speak(u)}catch(e){done()}},60)
   });
 }
-let capT;function caption(t,who){const c=$('#cap');const w=/^CHEF AI$/i.test(who)?'Chef AI':who;c.innerHTML=`<i class="cap-ic">${ic('sparkle')}</i><div class="cap-tx"><small>${esc(w)}</small>${esc(t)}</div>`;c.classList.add('on');clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('on'),Math.min(9000,2800+t.length*55))}
+let capT;function caption(t,who){const c=$('#cap');const w=/^CHEF AI$/i.test(who)?'Chef AI':who;c.innerHTML=`<i class="cap-ic">${ic('sparkle')}</i><div class="cap-tx"><small>${esc(w)}</small>${esc(t)}</div>`;c.classList.add('on');clearTimeout(capT);capT=setTimeout(()=>c.classList.remove('on'),Math.min(5000,1800+t.length*35))}
 document.addEventListener('click',e=>{if(e.target.closest('#cap')){clearTimeout(capT);$('#cap').classList.remove('on')}});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.tab,.chip,.btn,.feat,.recipe,.quick>button')){try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}}},{passive:true});
 function youSaid(t){caption(t,'YOU SAID')}
@@ -1517,7 +1530,7 @@ function initRec(){
   };
 }
 /* watchdog: if the browser drops the mic and the restart fails, bring it back so “Hey Chef” never goes deaf */
-setInterval(()=>{if(want()&&!recOn&&!speaking&&!document.hidden){initRec();startNow(false)}},2000);
+setInterval(()=>{if(want()&&!recOn&&V.fails<3&&!speaking&&!document.hidden){initRec();startNow(false)}},2000);
 function syncRec(){
   recWanted=want();
   if(SR){
@@ -2107,7 +2120,7 @@ function dishRender(prev,next){
   root.classList.add('vt-on');
   try{
     const vt=document.startViewTransition(()=>{render();const to=fwd?$('.hero[data-pid]',app):dishEl(S.rid);if(to)to.style.viewTransitionName='dish'});
-    vt.finished.catch(()=>{}).finally(()=>{root.classList.remove('vt-on');$$('[data-pid]').forEach(e=>{if(e.style.viewTransitionName)e.style.viewTransitionName=''})});
+    vt.ready.catch(()=>{});vt.updateCallbackDone.catch(()=>{});vt.finished.catch(()=>{}).finally(()=>{root.classList.remove('vt-on');$$('[data-pid]').forEach(e=>{if(e.style.viewTransitionName)e.style.viewTransitionName=''})});
   }catch(e){root.classList.remove('vt-on');render()}
 }
 function go(s){
@@ -2868,13 +2881,13 @@ const savePhotoCache=()=>{try{localStorage.setItem('ska-wphotos',JSON.stringify(
 const PTRY={};let photoBusy=false,photoTimer=null;
 async function loadPhotos(force){
   if(photoBusy||navigator.onLine===false)return 0;
-  const now=Date.now(),need=RECIPES.filter(r=>needPhoto(r)&&(force||!PTRY[r.id]||now-PTRY[r.id].t>Math.min(300000,20000*2**PTRY[r.id].n)));
+  const now=Date.now(),need=RECIPES.filter(r=>needPhoto(r)&&(force||(PTRY[r.id]||{n:0}).n<2)&&(force||!PTRY[r.id]||now-PTRY[r.id].t>Math.min(300000,20000*2**PTRY[r.id].n)));
   if(!need.length)return 0;
   photoBusy=true;let i=0,got=0;
   const worker=async()=>{while(i<need.length){const r=need[i++],u=await findPhoto(r),p=PTRY[r.id]||{n:0};if(u){WP[r.id]=u;got++;savePhotoCache();applyPhotos()}else PTRY[r.id]={n:p.n+1,t:Date.now()}}};
-  await Promise.all([worker(),worker(),worker()]);
+  await worker();
   photoBusy=false;
-  if(RECIPES.some(r=>needPhoto(r)&&(PTRY[r.id]||{n:0}).n<6)){clearTimeout(photoTimer);photoTimer=setTimeout(()=>loadPhotos(),25000)}
+  if(RECIPES.some(r=>needPhoto(r)&&(PTRY[r.id]||{n:0}).n<2)){clearTimeout(photoTimer);photoTimer=setTimeout(()=>loadPhotos(),25000)}
   return got;
 }
 /* drop cached links that stopped working, then refetch them */
@@ -2889,8 +2902,7 @@ async function reloadPhotos(){WP={};PXP={};Object.keys(PTRY).forEach(k=>delete P
 const loadPexelsPhotos=()=>reloadPhotos().then(x=>x.n),loadDishPhotos=()=>loadPhotos();
 window.addEventListener('online',()=>loadPhotos(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPhotos()});
-setInterval(()=>loadPhotos(),30000);
-setTimeout(()=>{applyPhotos();loadPhotos();verifyPhotos()},300);
+setTimeout(applyPhotos,300);setTimeout(verifyPhotos,5000);
 
 </script>
 </body>
