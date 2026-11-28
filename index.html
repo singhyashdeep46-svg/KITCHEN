@@ -1558,7 +1558,7 @@ function paintWake(){
 function toggleWake(){talk()}
 
 /* ---- listening sheet: always shows what the mic is doing and what it heard ---- */
-const SUGG={home:['Show me a quick pasta','Open scan','Set a timer for 10 minutes'],results:['Show me paneer','Open scan','Go home'],detail:['I have everything','What am I missing?','Start cooking'],cook:['Next','Repeat','Start timer'],tasks:['How much time is left?','Go home'],done:['Rate it 5 stars','Go home']};
+const SUGG={plan:['Add dosa to Monday','What is planned','Open AI recipe'],ai:['Make me a dosa','Open plan','Go home'],journal:['Show me biryani','Open plan','Go home'],learn:['Open journal','Show me a dosa','Go home'],home:['Show me a quick pasta','Open scan','Set a timer for 10 minutes'],results:['Show me paneer','Open scan','Go home'],detail:['I have everything','What am I missing?','Start cooking'],cook:['Next','Repeat','Start timer'],tasks:['How much time is left?','Go home'],done:['Rate it 5 stars','Go home']};
 const sugg=()=>SUGG[S.screen]||['Show me a quick pasta','Open scan','Go home'];
 let vsShown=false;
 const vsOpen=()=>V.typing||(V.sheet&&awakeNow()&&!alwaysAwake()&&S.screen!=='adapt'&&S.screen!=='scan');
@@ -1798,7 +1798,7 @@ function removeKey(){AI.keys[AI.p]='';saveAI();keyState={t:'Key removed',cls:''}
 /* ---------- command brain ---------- */
 const has=(t,...w)=>w.some(x=>t.includes(x));
 const NAVMAP={home:['home','Home'],scan:['scan','the camera'],scanner:['scan','the camera'],camera:['scan','the camera'],recipe:['results','recipes'],recipes:['results','recipes'],timer:['tasks','your timers'],timers:['tasks','your timers'],profile:['profile','your profile'],settings:['settings','settings']};
-const HELP_BY={pantry:['Say “add tomato and onion to my kitchen”, or “what’s in my kitchen”.'],detail:['Say “I have tomato and onion”, “I have everything”, or “what am I missing”.','Tell me which ingredients you have, or say start cooking.'],cook:['Try “next”, “repeat”, “start timer”, or ask me anything.','Say “next step” when you’re ready, or “how much time is left”.'],home:['Try “show me a quick pasta”, or “open scan”.','Tell me what you’re craving, or say “open recipes”.'],plan:['Try “open recipes” or “go home”.'],ai:['Describe a dish, or say “go home”.']};
+const HELP_BY={journal:['Try “show me a dosa”, or “open plan”.'],learn:['Try “open journal”, or “show me a dosa”.'],pantry:['Say “add tomato and onion to my kitchen”, or “what’s in my kitchen”.'],detail:['Say “I have tomato and onion”, “I have everything”, or “what am I missing”.','Tell me which ingredients you have, or say start cooking.'],cook:['Try “next”, “repeat”, “start timer”, or ask me anything.','Say “next step” when you’re ready, or “how much time is left”.'],home:['Try “show me a quick pasta”, or “open scan”.','Tell me what you’re craving, or say “open recipes”.'],plan:['Say “add dosa to Monday”, “what is planned”, or “clear Monday”.'],ai:['Say a dish name, like “mushroom risotto”, or “go home”.']};
 let helpN=0;function helpHere(){const a=HELP_BY[S.screen]||['Try “go home”, “open scan”, or “show me a pasta”.'];return rnd(['Hmm, I missed that. ','Sorry, say that once more? ','Not sure I got that. '])+a[helpN++%a.length]}
 /* ingredient check by voice: “I have tomato and onion”, “no basil”, “I have everything”, “what am I missing” */
 function ingVoice(t){
@@ -1814,11 +1814,60 @@ function ingVoice(t){
   render();const m=left();
   say((added.length?rnd(['Got it: ','Okay, ','Noted: '])+added.join(', ')+'. ':'')+(removed.length?'No '+removed.join(', ')+'. ':'')+(m.length?`Still checking: ${m.slice(0,3).join(', ')}${m.length>3?' and more':''}. Do you have those?`:'That’s everything. Say start cooking!'));
   wakeUp(12000);return true}
+/* ---- Plan, AI Recipe and the other tabs ---- */
+const PAGES=[['ai',/\bai(?: recipes?)?\b|\ba i recipes?\b/,'AI Recipe'],['plan',/\b(?:meal )?plan(?:ner)?\b/,'your meal plan'],['journal',/\bjournal\b/,'your journal'],['learn',/\b(?:learn|tips)\b/,'Learn']];
+function tabVoice(t){
+  const verb=/^(?:(?:go to|go|open|show|show me|take me to|switch to|see)\s+)?(?:the\s+|my\s+)?/,rest=t.replace(verb,'').replace(/\s+(?:page|screen|tab|section)$/,'').trim();
+  const hit=PAGES.find(([,re])=>{const m=rest.match(re);return m&&m[0]===rest});
+  if(!hit)return false;
+  go(hit[0]);say(`Opening ${hit[2]}.`).then(()=>wakeUp(10000));return true;
+}
+const DAYFULL=['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+function dayIn(t){
+  const today=(new Date().getDay()+6)%7;
+  if(/\btoday\b|\btonight\b/.test(t))return today;
+  if(/\btomorrow\b/.test(t))return (today+1)%7;
+  return DAYFULL.findIndex(d=>new RegExp('\\b'+d+'\\b').test(t));
+}
+function planVoice(t){
+  const named=dayIn(t),on=S.screen==='plan';
+  const aboutPlan=/\bplan(?:ned)?\b/.test(t)||(named>=0&&/\b(add|put|set|cook|make|remove|clear|delete)\b/.test(t));
+  if(!on&&!aboutPlan)return false;
+  if(/\btimer\b/.test(t))return false;
+  const day=named>=0?named:S.pd,name=DAYFULL[day][0].toUpperCase()+DAYFULL[day].slice(1);
+  const done=msg=>{S.pd=day;if(S.screen!=='plan')go('plan');else render();say(msg).then(()=>wakeUp(10000));return true};
+  const title=id=>(RECIPES.find(r=>r.id===id)||{}).title;
+  if(/\b(remove|clear|delete|cancel)\b/.test(t)&&(named>=0||/\bplan\b/.test(t)||on)){delete PLAN[day];saveLS('ska-plan',PLAN);return done(`Cleared ${name}.`)}
+  if(/\bwhat\b.*\b(planned|plan|on|eating|cooking)\b/.test(t)){
+    if(named>=0)return done(title(PLAN[day])?`${name} is ${title(PLAN[day])}.`:`Nothing is planned for ${name}.`);
+    const all=DAYS.map((d,i)=>title(PLAN[i])?`${d}, ${title(PLAN[i])}`:'').filter(Boolean);
+    return done(all.length?`Your plan: ${all.join('. ')}.`:'Nothing is planned yet. Say “add dosa to Monday”.')}
+  const r=kwBest(t);
+  if(r&&(/\b(add|put|set|plan|cook|make)\b/.test(t))){PLAN[day]=r.id;saveLS('ska-plan',PLAN);return done(`Added ${r.title} to ${name}.`)}
+  if(named>=0)return done(title(PLAN[day])?`${name}: ${title(PLAN[day])}.`:`${name} is free. Say “add dosa”.`);
+  return false;
+}
+/* on the AI Recipe tab, anything that isn't a command is a dish request */
+function aiVoice(t){
+  if(S.screen!=='ai')return false;
+  if(/^(go|open|scan|settings|profile|help|what can i say|mute|unmute|voice off|set timer|start timer|how much|rate|add .+ to|remove)\b/.test(t)||/\b(kitchen|pantry|timers?|home|camera)\b/.test(t))return false;
+  const q=t.replace(/^(?:(?:i want|i'd like|give me|show me|show|make me|make|create|cook|generate|write)\s+)+/,'').replace(/^(?:a|an|the|some)\s+/,'').replace(/\s+recipe$/,'').trim();
+  if(q.length<3)return false;
+  const box=$('#aiq');if(box)box.value=q;
+  if(LLM.key){aiGenerate(q);return true}
+  const r=kwBest(q);
+  if(r){openRecipe(r.id);say(`Here’s the saved recipe for ${r.title}.`).then(()=>wakeUp(10000));return true}
+  say(`I don’t have ${q} saved. Add an AI key in Settings and I can create it.`).then(()=>wakeUp(10000));return true;
+}
+
 function command(t){
+  if(tabVoice(t))return;
   if(cookWith(t))return;
+  if(planVoice(t))return;
   if(S.screen==='pantry'&&pickResult(t))return;
   if(S.screen==='detail'&&ingVoice(t))return;
   if(pantryVoice(t))return;
+  if(aiVoice(t))return;
   const mn=t.match(/^(?:(?:go to|open|show|show me|take me to|switch to)\s+)?(?:the\s+|my\s+)?(home|scanner|scan|camera|recipes?|timers?|profile|settings)(?:\s+(?:page|screen|tab))?$/);
   if(mn){const [to,label]=NAVMAP[mn[1]];if(to!==S.screen){go(to);return say(to==='scan'?'Opening the camera. Hold your ingredients in the frame, then say capture.':`Opening ${label}.`)}}
   if(LLM.key&&t.split(' ').length>=3&&!/^(set timer for \d+|rate |go home|finish cooking|how much time is left|start timer|go to |mute|unmute)/.test(t)){return askLLM(t)}
@@ -1865,6 +1914,8 @@ function command(t){
   if(hit&&(S.screen==='home'||S.screen==='results'||S.screen==='detail'||S.screen==='scan'||S.screen==='pantry')){
     openRecipe(hit.id);return say(`How about ${hit.title}? It takes ${hit.time} minutes and ${ingCount(hit)}. Say start cooking when you’re ready, or tell me how to change it.`).then(()=>wakeUp(10000))
   }
+  const named=kwBest(t);
+  if(named&&['journal','learn','profile','settings','plan'].includes(S.screen)){openRecipe(named.id);return say(`Here’s ${named.title}.`).then(()=>wakeUp(10000))}
   if(has(t,'browse','recipes'))return go('results');
   if(has(t,'help','what can i say','commands'))return say('You can say next, repeat, start timer, how much time is left, swap ingredient, scan ingredients, or rate it five stars.');
   askLLM(t);
