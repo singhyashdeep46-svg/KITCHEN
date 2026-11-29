@@ -1582,6 +1582,7 @@ function paintWake(){
   if(w){let txt,cls;
     if(!SR){cls='off';txt='Tap to type a command'}
     else if(V.blocked){cls='warn';txt='Mic blocked · tap to retry'}
+    else if(V.needGesture&&PREF.wake){cls='warn';txt='Tap anywhere for “Hey Chef”'}
     else if(speaking){cls='say';txt='Chef is speaking…'}
     else if(live){cls='awake';txt=V.heard?'“'+V.heard.slice(-30)+'”':(recOn?'Listening…':'Starting mic…')}
     else if(recOn){cls='on';txt='Say “Hey Chef” or tap'}
@@ -2706,9 +2707,15 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(S.stream)stopStream();if(rec&&recOn){try{rec.abort()}catch(e){}}}
   else syncRec()});
 /* the browser only allows the first mic prompt after a tap */
-['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,e=>{
+/* a touch only counts as a user gesture on finger-up (pointerup), so restart the mic there, once, from any tap */
+let primed=false;
+['pointerup','keydown'].forEach(ev=>document.addEventListener(ev,()=>{
   V.gestured=true;
-  if(V.needGesture&&V.ready){V.needGesture=false;syncRec()}
+  if(!V.ready||speaking||(primed&&!V.needGesture))return;
+  primed=true;V.needGesture=false;V.blocked=false;
+  if(rec){rec.onstart=rec.onresult=rec.onend=rec.onerror=null;try{rec.abort()}catch(e){}rec=null;recOn=false}
+  if(want()){initRec();startNow(true)}
+  paintWake();
 },true));
 
 let _qt=null;
