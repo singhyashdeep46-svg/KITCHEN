@@ -814,7 +814,7 @@ svg.ill{display:block;width:100%;height:100%;overflow:visible}
 .vs-wake{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 4px;font-weight:600;font-size:14px;color:var(--ink-2)}
 .vs-wake .sw{transform:scale(.82);transform-origin:right center}
 /* top pill reads as the global mic button */
-.wake{min-height:32px;cursor:pointer}
+.wake{min-height:44px;height:44px;margin-top:12px;cursor:pointer}
 .wake.off{color:var(--ink)}
 .wake.off i{background:var(--accent)}
 .wake.awake i{animation:wakep .9s ease-in-out infinite}
@@ -1582,7 +1582,6 @@ function paintWake(){
   if(w){let txt,cls;
     if(!SR){cls='off';txt='Tap to type a command'}
     else if(V.blocked){cls='warn';txt='Mic blocked · tap to retry'}
-    else if(V.needGesture&&PREF.wake){cls='warn';txt='Tap anywhere for “Hey Chef”'}
     else if(speaking){cls='say';txt='Chef is speaking…'}
     else if(live){cls='awake';txt=V.heard?'“'+V.heard.slice(-30)+'”':(recOn?'Listening…':'Starting mic…')}
     else if(recOn){cls='on';txt='Say “Hey Chef” or tap'}
@@ -1687,9 +1686,10 @@ const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:1
 const numOf=w=>/^\d+$/.test(w)?parseInt(w):(NUMW[w]||0);
 /* maps many ways of saying a command onto one canonical phrase the rest of the app understands */
 function canonical(t){
-  let m=t.match(/\b(?:set |start |lagao |chalu karo )?(?:a |the )?timer (?:for |of )?(\d+|[a-z]+) ?(minutes?|mins?|seconds?|secs?)\b/)||t.match(/\b(\d+|[a-z]+)[ -]?(minutes?|mins?|seconds?|secs?)[ -](?:ka )?timer\b/)||t.match(/\b(?:set |start )?(?:a )?timer (\d+)\b()/);
+  let m=t.match(/\b(?:set |start |lagao |chalu karo )?(?:a |the )?timer (?:for |of )?(\d+|[a-z]+) ?(minutes?|mins?|seconds?|secs?)\b/)||t.match(/\b(\d+|[a-z]+)[ -]?(minutes?|mins?|seconds?|secs?)[ -](?:ka )?timer\b/)||t.match(/\b(?:set |start )?(?:a )?timer (\d+)\b()/)||t.match(/\bremind me (?:in|after) (\d+|[a-z]+) ?(minutes?|mins?|seconds?|secs?)\b/);
   if(m){const n=numOf(m[1]);if(n)return `set timer for ${n} ${/^s/.test(m[2]||'m')?'second':'minute'}`}
   const R=[
+   [/\b(?:done|finished|through) with (?:this|that|the|my) (?:step|part|bit)\b|\b(?:this|that) step is (?:done|finished)\b/,'next'],
    [/\b(stop listening|turn off (the )?(voice|mic|microphone)|voice off|mic off)\b/,'voice off'],
    [/\b(go |back |take me )?(to )?(the )?(home|main menu|home screen)\b/,'go home'],
    [/\b(i ?'?m done|im done|we'?re done|all done|finished cooking|finish cooking|finish|end cooking|khatam|ho gaya)\b/,'finish cooking'],
@@ -1707,11 +1707,11 @@ function canonical(t){
 }
 function handleHeard(raw,alts,typedIn){
   alts=alts&&alts.length?alts:[raw];
-  const clean=x=>x.toLowerCase().replace(/[.,!?।“”"]/g,'').replace(/\s+/g,' ').trim();
+  const clean=x=>apo(x).toLowerCase().replace(/[.,!?।“”"]/g,'').replace(/\s+/g,' ').trim();
   let t=clean(raw);if(!t)return;
   const now=Date.now();
   if(!typedIn){
-    if(t===V.lastTxt&&now-V.lastAt<1200)return;          /* same phrase twice in a row = a repeat, not a new command */
+    if(t===V.lastTxt&&now-V.lastAt<700)return;          /* same phrase twice in a row = a repeat, not a new command */
     V.lastTxt=t;V.lastAt=now;
     const nt=norm(t);
     if(V.spoken&&now-V.spokenAt<8000&&nt.split(' ').length>=4&&V.spoken.includes(nt))return;   /* Chef hearing itself */
@@ -1841,7 +1841,7 @@ async function saveKey(){
 }
 function removeKey(){AI.keys[AI.p]='';saveAI();keyState={t:'Key removed',cls:''};render()}
 /* ---------- command brain ---------- */
-const has=(t,...w)=>w.some(x=>t.includes(x));
+const apo=s=>String(s).replace(/[’‘]/g,"'");const has=(t,...w)=>{t=apo(t);return w.some(x=>t.includes(apo(x)))};
 const NAVMAP={home:['home','Home'],scan:['scan','the camera'],scanner:['scan','the camera'],camera:['scan','the camera'],recipe:['results','recipes'],recipes:['results','recipes'],timer:['tasks','your timers'],timers:['tasks','your timers'],profile:['profile','your profile'],settings:['settings','settings']};
 const HELP_BY={journal:['Try “show me a dosa”, or “open plan”.'],learn:['Try “open journal”, or “show me a dosa”.'],pantry:['Say “add tomato and onion to my kitchen”, or “what’s in my kitchen”.'],detail:['Say “I have tomato and onion”, “I have everything”, or “what am I missing”.','Tell me which ingredients you have, or say start cooking.'],cook:['Try “next”, “repeat”, “start timer”, or ask me anything.','Say “next step” when you’re ready, or “how much time is left”.'],home:['Try “show me a quick pasta”, or “open scan”.','Tell me what you’re craving, or say “open recipes”.'],plan:['Say “add dosa to Monday”, “what is planned”, or “clear Monday”.'],ai:['Say a dish name, like “mushroom risotto”, or “go home”.']};
 let helpN=0;function helpHere(){const a=HELP_BY[S.screen]||['Try “go home”, “open scan”, or “show me a pasta”.'];return rnd(['Hmm, I missed that. ','Sorry, say that once more? ','Not sure I got that. '])+a[helpN++%a.length]}
@@ -1857,7 +1857,7 @@ function ingVoice(t){
     r.ing.forEach(i=>{const w=i[0].toLowerCase().split(/[^a-z]+/).filter(x=>x.length>2);if(cl.includes(i[2])||w.some(x=>cl.includes(x.replace(/s$/,'')))){neg?(setHave(i[2],false),removed.push(i[0])):(setHave(i[2],true),added.push(i[0]))}})});
   if(!added.length&&!removed.length)return false;
   render();const m=left();
-  say((added.length?rnd(['Got it: ','Okay, ','Noted: '])+added.join(', ')+'. ':'')+(removed.length?'No '+removed.join(', ')+'. ':'')+(m.length?`Still checking: ${m.slice(0,3).join(', ')}${m.length>3?' and more':''}. Do you have those?`:'That’s everything. Say start cooking!'));
+  say((added.length?rnd(['Got it: ','Okay, ','Noted: '])+added.join(', ')+'. ':'')+(removed.length?'No '+removed.join(', ')+'. '+swapHint(removed):'')+(m.length?`Still checking: ${m.slice(0,3).join(', ')}${m.length>3?' and more':''}. Do you have those?`:'That’s everything. Say start cooking!'));
   wakeUp(12000);return true}
 /* ---- Plan, AI Recipe and the other tabs ---- */
 const PAGES=[['ai',/\bai(?: recipes?)?\b|\ba i recipes?\b/,'AI Recipe'],['plan',/\b(?:meal )?plan(?:ner)?\b/,'your meal plan'],['journal',/\bjournal\b/,'your journal'],['learn',/\b(?:learn|tips)\b/,'Learn']];
@@ -1905,14 +1905,117 @@ function aiVoice(t){
   say(`I don’t have ${q} saved. Add an AI key in Settings and I can create it.`).then(()=>wakeUp(10000));return true;
 }
 
+/* ===== v28 fixes: voice search filters, swaps, safer finish, timers, start phrases ===== */
+const FILL=new Set("i ive i've got have a an and the at home use using with some only just my we there is are suggest something me what can cook make recipe recipes please ok okay then also plus add need want of fresh few green red black bell wheat".split(' '));
+function ingOnly(t){
+  const w=t.replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+  if(!w.length||w.length>14)return false;
+  const keys=findIngredients(t);if(!keys.length)return false;
+  if(!(keys.length>=2||/\b(i have|i've got|ive got|i got|we have|got|at home|use|using)\b/.test(t)))return false;
+  const vocab={};Object.keys(PANTRY_ALL).forEach(k=>{vocab[k]=1;vocab[PANTRY_ALL[k].toLowerCase()]=1});Object.keys(SYN).forEach(k=>vocab[k]=1);Object.keys(MISHEARD).forEach(k=>vocab[k]=1);
+  return w.every(x=>{if(FILL.has(x))return true;const f=[x,x.replace(/s$/,''),x.replace(/es$/,'')];return f.some(y=>vocab[y])||Object.keys(vocab).some(v=>f.some(y=>near(y,v)))});
+}
+const SUB={garlic:['Onion powder','1 tsp'],onion:['Spring onion',''],paneer:['Firm tofu',''],basil:['Mint leaves',''],tomato:['Tomato puree','3 tbsp'],chili:['Black pepper','½ tsp'],butter:['Oil',''],milk:['Oat milk',''],cheese:['Vegan cheese',''],yogurt:['Plant yogurt',''],egg:['Silken tofu',''],chicken:['Chickpeas',''],bacon:['Mushrooms',''],salami:['Mushrooms',''],cumin:['Coriander powder',''],lime:['Lemon',''],ginger:['Ginger paste','1 tsp'],peas:['Corn',''],carrot:['Beetroot','']};
+const VEGAN_MAP={paneer:'Firm tofu',butter:'Vegan butter',milk:'Oat milk',cheese:'Vegan cheese',yogurt:'Plant yogurt',egg:'Silken tofu',chicken:'Chickpeas',bacon:'Smoked mushrooms',salami:'Smoked mushrooms'};
+const VEGET_MAP={chicken:'Chickpeas',bacon:'Mushrooms',salami:'Mushrooms'};
+const subKey=n=>{const k=String(n).toLowerCase().replace(/[^a-z]/g,'');if(!PANTRY_ALL[k])PANTRY_ALL[k]=n;return k};
+function scaleAmt(a,f){const U={'½':.5,'¼':.25,'¾':.75,'⅓':1/3};const m=String(a).match(/^\s*(\d+(?:\.\d+)?|[½¼¾⅓])\s*(.*)$/);if(!m)return a;const n=(U[m[1]]||parseFloat(m[1]))*f;const s=n===.5?'½':n===.25?'¼':n===.75?'¾':String(Math.round(n*10)/10);return s+(m[2]?' '+m[2]:'')}
+function renameInSteps(r,oldName,oldKey,nn){
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const words=[...new Set([String(oldName).toLowerCase(),oldKey,String(oldName).toLowerCase().split(' ').pop()].filter(w=>w&&w.length>2))];
+  const re=new RegExp('\\b(?:'+words.map(esc).join('|')+')(?:s|es)?\\b','gi');
+  const rep=s=>typeof s==='string'?s.replace(re,m=>(m[0]===m[0].toUpperCase()&&m[0]!==m[0].toLowerCase())?nn.charAt(0).toUpperCase()+nn.slice(1).toLowerCase():nn.toLowerCase()):s;
+  r.steps.forEach(st=>{st.t=rep(st.t);st.d=rep(st.d);st.cue=rep(st.cue)});
+}
+function swapTarget(t,r){let best=-1,pos=1e9;r.ing.forEach((i,ix)=>{const names=[i[2],...String(i[0]).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>2).map(x=>x.replace(/s$/,''))];names.forEach(n=>{const p=t.indexOf(n);if(p>=0&&p<pos){pos=p;best=ix}})});return best}
+function swapHint(removed){const k=Object.keys(SUB).find(x=>String(removed[0]).toLowerCase().includes(x));return k?`You could use ${SUB[k][0].toLowerCase()}. Say “swap ${k}” and I’ll change the recipe. `:''}
+function swapVoice(t){
+  if(!['detail','cook','home','results'].includes(S.screen))return false;
+  const rec=['detail','cook'].includes(S.screen);
+  const strong=/\b(swap|substitute|replace|instead of|in place of|change (?:the |this )?recipe|adapt (?:the |this )?recipe|make (?:it|this) without)\b/.test(t)||(rec&&/\bwithout\b/.test(t));
+  const weak=S.screen==='cook'&&/\b(out of|ran out of|run out of|dont have|don't have|do not have|no|missing|used up|finished)\b/.test(t);
+  if(!strong&&!weak)return false;
+  if(/\b(vegan|vegetarian|spicy|mild|milder|healthier)\b/.test(t)&&!/\b(swap|substitute|replace|instead|without|out of|dont have|don't have|no)\b/.test(t))return false;
+  let fromTxt=null,toTxt=null,m=t.match(/\b(?:replace|swap|substitute|change)\s+(?:the\s+)?(.+?)\s+(?:with|for|to|by)\s+(.+)$/);
+  if(m){fromTxt=m[1];toTxt=m[2]}else{m=t.match(/\b(?:use|add|put)\s+(.+?)\s+(?:instead of|in place of)\s+(.+)$/);if(m){toTxt=m[1];fromTxt=m[2]}}
+  let r=R();
+  if(!rec){const hit=RECIPES.find(x=>swapTarget(fromTxt||t,x)>=0);if(!hit)return false;openRecipe(hit.id);r=hit}
+  const ix=swapTarget(fromTxt||t,r);if(ix<0)return false;
+  const i=r.ing[ix],old=i[0],key=i[2];
+  let nn,amt='';
+  if(toTxt){nn=toTxt.replace(/^(?:some|a|an|the)\s+/,'').replace(/\b(please|instead)\b/g,'').trim();nn=nn.charAt(0).toUpperCase()+nn.slice(1)}
+  else{const k=Object.keys(SUB).find(x=>x===key)||Object.keys(SUB).find(x=>String(old).toLowerCase().includes(x));if(!k){say(`I don’t have a standard swap for ${String(old).toLowerCase()}. Say “replace ${String(old).toLowerCase()} with” and what you’ll use.`);wakeUp(12000);return true}[nn,amt]=SUB[k]}
+  if(!nn)return false;
+  renameInSteps(r,old,key,nn);i[0]=nn;if(amt)i[1]=amt;i[2]=subKey(nn);
+  render();
+  say(`Done. ${old} is now ${nn.toLowerCase()} in the recipe. ${S.screen==='cook'?'Carry on with this step.':'Say start cooking when you’re ready.'}`);
+  wakeUp(10000);return true;
+}
+function vaguePick(){const allowed=DIETOK[PREF.diet]||null;const pool=RECIPES.filter(r=>!allowed||allowed.includes(r.diet));const list=(pool.length?pool:RECIPES).slice(0,12);S.sugg=list.map(x=>x.id);S.si=0;return list[0]}
+function dietSearch(t){
+  if(['cook','adapt','done','scan','settings','tasks'].includes(S.screen))return false;
+  if(/\b(make (?:it|this)|change|adapt|convert|turn (?:it|this)|healthier|less|milder|more spicy|spicier|apply)\b/.test(t))return false;
+  if(S.screen==='detail'&&/\b(it|this)\b/.test(t)&&/\b(vegan|vegetarian|veg)\b/.test(t))return false;
+  let diet=null;
+  if(/\b(non ?veg(?:etarian)?|nonveg|meat|meaty)\b/.test(t))diet='nonveg';
+  else if(/\bvegan\b/.test(t))diet='vegan';
+  else if(/\b(vegetarian|veggie|veg)\b/.test(t))diet='veg';
+  let max=null;const tm=t.match(/\b(?:under|less than|within|in|below|up to|max|around|about)\s+(\d+|[a-z]+)\s*(minutes?|mins?|hours?)\b/);
+  if(tm){const n=numOf(tm[1]);if(n)max=/^h/.test(tm[2])?n*60:n}else if(/\bhalf an hour\b/.test(t))max=30;
+  const quick=/\b(quick|quickly|fast|speedy|in a hurry)\b/.test(t);
+  if(!diet&&!max&&!quick)return false;
+  if(!diet&&!max&&quick&&kwBest(t))return false;
+  if(max==null&&quick)max=30;
+  const allowed=diet==='nonveg'?['nonveg']:diet==='vegan'?['vegan']:diet==='veg'?['veg','vegan','egg']:(DIETOK[PREF.diet]||null);
+  const kw=r=>(r.kw&&r.kw.some(k=>t.includes(k)))?1:0,cook=r=>r.ing.filter(i=>isHave(i[2])).length/r.ing.length;
+  const pool=RECIPES.filter(r=>(!allowed||allowed.includes(r.diet))&&(!max||r.time<=max)).sort((a,b)=>(kw(b)-kw(a))||(cook(b)-cook(a)));
+  const desc=[diet==='nonveg'?'non-vegetarian':diet==='vegan'?'vegan':diet==='veg'?'vegetarian':'',max?`under ${max} minutes`:''].filter(Boolean).join(', ')||'matching';
+  if(!pool.length){say(`I couldn’t find a ${desc} recipe. Try a longer time or a different diet.`);wakeUp(10000);return true}
+  S.sugg=pool.map(x=>x.id);S.si=0;const r=pool[0];openRecipe(r.id);
+  say(`Here’s a ${desc} option. How about ${r.title}? It takes ${r.time} minutes.${pool.length>1?' Say another for a different one, or':''} Say start cooking when you’re ready.`).then(()=>wakeUp(10000));
+  return true;
+}
+function anotherVoice(t){
+  if(!(S.sugg&&S.sugg.length>1&&S.screen==='detail'))return false;
+  if(!/\b(another|something else|different one|different recipe|other one|other option|next option|not that one|show me more|one more recipe)\b/.test(t))return false;
+  S.si=((S.si||0)+1)%S.sugg.length;const r=RECIPES.find(x=>x.id===S.sugg[S.si]);if(!r)return false;
+  openRecipe(r.id);say(`How about ${r.title}? It takes ${r.time} minutes. Say start cooking, or say another.`).then(()=>wakeUp(10000));return true;
+}
+function startVoice(t){
+  if(/\btimer\b/.test(t)||t.split(' ').length>7||/\b(swap|substitute|replace|without|instead|out of|change|adapt|dont have|don't have|missing)\b/.test(t))return false;
+  const START=/\b(?:let'?s (?:cook|start|begin|go)|start(?! over)(?: cooking| now| the recipe| it)?|begin(?: cooking)?|time to cook|go ahead and start)\b|^(?:ok(?:ay)? |please )?cook (?:it|this)$/;
+  if(!START.test(t))return false;
+  if(S.screen==='detail'){startCooking();return true}
+  if(S.screen==='home'&&/\b(start cooking|let'?s cook|begin cooking|time to cook)\b/.test(t)){const r0=(S.rid&&S.sugg)?R():vaguePick();openRecipe(r0.id);startCooking();return true}
+  return false;
+}
+function askFinish(){
+  const n=R().steps.length;
+  if(S.step>=n-2)return finish();
+  S.confirm='finish';wakeUp(12000);
+  return say(`You’re on step ${S.step+1} of ${n}. Say “yes, finish” to end cooking, or “next” to keep going.`);
+}
+function timerAnswer(t){
+  const m=t.match(/\b(\d+|[a-z]+)\s*(hours?|minutes?|mins?|seconds?|secs?)\b/)||t.match(/^(?:(?:for|about)\s+)?(\d+|[a-z]+)$/);
+  if(!m)return false;const n=numOf(m[1]);if(!n)return false;
+  const u=/^h/.test(m[2]||'')?'hour':/^s/.test(m[2]||'')?'second':'minute',secs=n*(u==='hour'?3600:u==='second'?1:60);
+  if(secs<=0||secs>21600)return false;
+  addTimer('Timer',secs,'VOICE TIMER');say(`Timer set for ${n} ${u}${n>1?'s':''}.`);return true;
+}
 function command(t){
+  if(S.confirm==='finish'){S.confirm=null;if(/\b(yes|yeah|yep|sure|finish|end|confirm)\b/.test(t)&&!/\bnot\b/.test(t))return finish()}
+  if(S.askTimer){S.askTimer=false;if(timerAnswer(t))return}
   if(tabVoice(t))return;
+  if(startVoice(t))return;
+  if(swapVoice(t))return;
+  if(anotherVoice(t))return;
   if(cookWith(t))return;
   if(planVoice(t))return;
   if(S.screen==='pantry'&&pickResult(t))return;
   if(S.screen==='detail'&&ingVoice(t))return;
   if(pantryVoice(t))return;
   if(aiVoice(t))return;
+  if(dietSearch(t))return;
   const mn=t.match(/^(?:(?:go to|open|show|show me|take me to|switch to)\s+)?(?:the\s+|my\s+)?(home|scanner|scan|camera|recipes?|timers?|profile|settings)(?:\s+(?:page|screen|tab))?$/);
   if(mn){const [to,label]=NAVMAP[mn[1]];if(to!==S.screen){go(to);return say(to==='scan'?'Opening the camera. Hold your ingredients in the frame, then say capture.':`Opening ${label}.`)}}
   if(LLM.key&&t.split(' ').length>=3&&!/^(set timer for \d+|rate |go home|finish cooking|how much time is left|start timer|go to |mute|unmute)/.test(t)){return askLLM(t)}
@@ -1932,7 +2035,7 @@ function command(t){
   }
   /* timers */
   m=t.match(/(?:set|start) (?:a )?timer (?:for )?(\d+) (minute|second)/);if(m){addTimer('Timer',parseInt(m[1])*(m[2]==='minute'?60:1),'VOICE TIMER');return say(`Timer set for ${m[1]} ${m[2]}s.`)}
-  if(has(t,'start timer','set timer','start the timer','start a timer')){return startStepTimer(true)}
+  if(has(t,'start timer','set timer','start the timer','start a timer')){const st0=S.screen==='cook'&&R().steps[S.step];if(st0&&st0.timer)return startStepTimer(true);S.askTimer=true;wakeUp(12000);return say('How long should the timer be? For example, say five minutes.')}
   if(has(t,'time left','how much time','how long left','how long')){return tellTime()}
   if(has(t,'stop timer','cancel timer','dismiss','got it')){S.alert=null;S.timers=S.timers.filter(x=>!x.fired);render();return say('Okay, cleared.')}
   /* cooking nav */
@@ -1943,7 +2046,7 @@ function command(t){
     if(has(t,'swap','substitute','replace','don’t have','dont have','no garlic','missing'))return swapIngredient(t);
     if(has(t,'what do i look','look for','how will i know','how do i know'))return say(R().steps[S.step].cue);
     if(has(t,'pause','wait','hold on')){return say('Paused. Say next when you’re ready.')}
-    if(has(t,'finish','finished','i’m done','im done','end cooking'))return finish();
+    if(has(t,'finish','finished','i’m done','im done','end cooking'))return askFinish();
     if(has(t,'gesture','wave'))return toggleGestures();
   }
   if(S.screen==='tasks'&&has(t,'finish','done','end cooking'))return finish();
@@ -1955,9 +2058,9 @@ function command(t){
     if(S.screen==='home'||S.screen==='results'){openRecipe('pasta')}
     return adaptVoice(t);
   }
-  const hit=kwBest(t)||(has(t,'quick','fast','easy','pasta','craving','hungry','dinner','cook','recipe','show')?RECIPES[0]:null);
+  const hit=kwBest(t)||(has(t,'quick','fast','easy','pasta','craving','hungry','dinner','cook','recipe','show')?vaguePick():null);
   if(hit&&(S.screen==='home'||S.screen==='results'||S.screen==='detail'||S.screen==='scan'||S.screen==='pantry')){
-    openRecipe(hit.id);return say(`How about ${hit.title}? It takes ${hit.time} minutes and ${ingCount(hit)}. Say start cooking when you’re ready, or tell me how to change it.`).then(()=>wakeUp(10000))
+    if(kwBest(t))S.sugg=null;openRecipe(hit.id);return say(`How about ${hit.title}? It takes ${hit.time} minutes and ${ingCount(hit)}. Say start cooking when you’re ready, or tell me how to change it.${S.sugg?' Say another for a different one.':''}`).then(()=>wakeUp(10000))
   }
   const named=kwBest(t);
   if(named&&['journal','learn','profile','settings','plan'].includes(S.screen)){openRecipe(named.id);return say(`Here’s ${named.title}.`).then(()=>wakeUp(10000))}
@@ -2022,9 +2125,11 @@ function findIngredients(t){
 }
 function cookIntent(t){
   if(S.screen==='adapt'||/\b(how|what am i missing|what do i need|what else|missing|swap|substitute|replace|timer)\b/.test(t))return false;
+  if((/\b(vegetarian|vegan|veggie|non ?veg|nonveg)\b|\bveg\b/.test(t))&&!findIngredients(t).length)return false;
   const ask=/\b(what|whta|wat)\b.*\b(cook|make|prepare)\b/.test(t)||/\b(say|tell|show|suggest)\b.*\bi (can )?(cook|make)\b/.test(t)||/\b(kya|ke) (bana|banau|pak|pakau)/.test(t);
   if(ask)return true;
   if(S.screen==='cook')return false;
+  if(S.screen!=='detail'&&ingOnly(t))return true;
   return /\b(only (have|got)|(have|got) only|just have|i've only got|ive only got)\b/.test(t)||/\b(recipes?|dish(es)?|something|cook|make)\b.*\b(with|using|from)\b/.test(t)||/\bi (have|got)\b.*\b(recipes?|cook|make)\b/.test(t);
 }
 /* recipes ranked by how many of the named ingredients they use, then by how little is missing */
@@ -2048,7 +2153,7 @@ function cookWith(t){
   if(S.inCook){S.inCook=false;S.handsfree=false;keepAwake(false)}
   go('pantry');
   const b=$('.body');if(b)b.scrollTop=0;
-  const m=matches(),ready=m.filter(x=>!x.miss.length),lead=keys.length?`Added ${listAnd(keys.map(keyName))} to your kitchen. `:'';
+  const m=matches(),ready=m.filter(x=>!x.miss.length),lead=keys.length?`Added ${listAnd(keys.map(keyName))} to My kitchen, so I’ll remember ${keys.length>1?'them':'it'}. `:'';
   let msg;
   if(!Object.keys(PANTRY).length)msg='Your kitchen is empty. Tell me what you have, like “I only have onion and tomato”.';
   else if(ready.length)msg=`${lead}You can make ${listAnd(ready.slice(0,3).map(x=>x.r.title))}. Say “open the first one”.`;
@@ -2153,7 +2258,7 @@ function tellTime(){
 }
 setInterval(()=>{
   let changed=false;
-  S.timers.forEach(t=>{if(!t.fired&&Date.now()>=t.end){t.fired=true;changed=true;S.alert=`${t.name} is done. ${t.name==='Boil pasta'?'Pasta water is ready, drain it now.':'Check the pot now.'}`;buzz([200,100,200]);beep();say(S.alert);}});
+  S.timers.forEach(t=>{if(!t.fired&&Date.now()>=t.end){t.fired=true;changed=true;S.alert=`${t.name==='Timer'?'Your timer is done. Time is up.':t.name+' is done. '+(t.name==='Boil pasta'?'Pasta water is ready, drain it now.':'Check the pot now.')}`;buzz([200,100,200]);beep();say(S.alert);}});
   if(changed||S.screen==='tasks'||S.screen==='cook'||S.screen==='home')renderTimerBits(changed);
 },500);
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d+.2);o.start(a.currentTime+d);o.stop(a.currentTime+d+.22)})}catch(e){}}
@@ -2194,21 +2299,26 @@ async function adaptVoice(t){
       S.adapt={said:t.replace(/^./,c=>c.toUpperCase())+'.',ch,edits};go('adapt');return say(a.spoken||'Done. Say apply to start cooking.')}
     catch(e){/* fall back to local rules */}
   }
-  const ch=[];
-  if(!R().ing.every(i=>isHave(i[2])))R().ing.filter(i=>!isHave(i[2])&&i[2]==='garlic').forEach(()=>ch.push('Garlic missing → added 1 tsp onion powder'));
-  if(has(t,'less spicy','mild','no chili')||!has(t,'more spicy'))ch.push('Chili flakes 2 tsp → ½ tsp');
-  if(has(t,'more spicy','spicier'))ch.push('Chili flakes 2 tsp → 3 tsp');
-  if(has(t,'vegan'))ch.push('Paneer → firm tofu');
-  ch.push(has(t,'vegan')?'Now vegan · cook time unchanged':'Still vegetarian · cook time unchanged');
-  S.adapt={said:t.replace(/^./,c=>c.toUpperCase())+'.',ch};
+  const r=R(),ch=[],edits=[];
+  const idx=k=>r.ing.findIndex(x=>x[2]===k);
+  const less=has(t,'less spicy','not spicy','not too spicy','mild','no chili','less chili','less heat','tone down','reduce the spice');
+  const more=has(t,'more spicy','spicier','extra spicy','hotter','more heat');
+  if(/\b(no|without) garlic\b/.test(t)){const g=idx('garlic');if(g>=0)edits.push({i:g,name:'Onion powder',amount:'1 tsp',key:subKey('Onion powder'),text:`Garlic → 1 tsp onion powder`})}
+  if(less||more){const c=idx('chili');if(c>=0){const a=scaleAmt(r.ing[c][1],less?.5:1.5);edits.push({i:c,amount:a,text:`${r.ing[c][0]} ${r.ing[c][1]} → ${a}`})}}
+  const vegan=has(t,'vegan'),veg=!vegan&&has(t,'vegetarian');
+  if(vegan||veg){const mp=vegan?VEGAN_MAP:VEGET_MAP;r.ing.forEach((x,i)=>{if(mp[x[2]])edits.push({i,name:mp[x[2]],key:subKey(mp[x[2]]),text:`${x[0]} → ${mp[x[2]].toLowerCase()}`})})}
+  if(!edits.length){say(vegan||veg?`${r.title} is already ${vegan?'vegan':'vegetarian'}, so nothing changes.`:'I can make it vegan, vegetarian, milder or spicier, or swap an ingredient. Say swap and the ingredient.');wakeUp(10000);return}
+  edits.forEach(e=>ch.push(e.text));
+  if(vegan)ch.push('Now vegan');else if(veg)ch.push('Now vegetarian');
+  ch.push('Cook time unchanged');
+  S.adapt={said:t.replace(/^./,c=>c.toUpperCase())+'.',ch,edits};
   go('adapt');
   say(`Done. ${ch.slice(0,-1).join('. ')}. ${ch[ch.length-1]}. Say apply to start cooking.`);
 }
 function applyAdapt(){
   const r=R();
   S.applied=true;
-  if(S.adapt&&S.adapt.edits){S.adapt.edits.forEach(e=>{const i=r.ing[e.i];if(!i)return;if(e.name)i[0]=e.name;if(e.amount)i[1]=e.amount})}
-  S.adapt.ch.forEach(c=>{if(/Chili/.test(c)){const i=r.ing.find(x=>x[2]==='chili');if(i)i[1]=/½/.test(c)?'½ tsp':'3 tsp'}if(/Paneer → firm tofu/.test(c)){const i=r.ing.find(x=>x[2]==='paneer');if(i){i[0]='Firm tofu';i[2]='paneer'}}});
+  if(S.adapt&&S.adapt.edits){S.adapt.edits.forEach(e=>{const i=r.ing[e.i];if(!i)return;if(e.name){renameInSteps(r,i[0],i[2],e.name);i[0]=e.name;if(e.key)i[2]=e.key}if(e.amount)i[1]=e.amount})}
   startCooking();
 }
 
@@ -2707,15 +2817,9 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(S.stream)stopStream();if(rec&&recOn){try{rec.abort()}catch(e){}}}
   else syncRec()});
 /* the browser only allows the first mic prompt after a tap */
-/* a touch only counts as a user gesture on finger-up (pointerup), so restart the mic there, once, from any tap */
-let primed=false;
-['pointerup','keydown'].forEach(ev=>document.addEventListener(ev,()=>{
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,e=>{
   V.gestured=true;
-  if(!V.ready||speaking||(primed&&!V.needGesture))return;
-  primed=true;V.needGesture=false;V.blocked=false;
-  if(rec){rec.onstart=rec.onresult=rec.onend=rec.onerror=null;try{rec.abort()}catch(e){}rec=null;recOn=false}
-  if(want()){initRec();startNow(true)}
-  paintWake();
+  if(V.needGesture&&V.ready){V.needGesture=false;syncRec()}
 },true));
 
 let _qt=null;
