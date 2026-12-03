@@ -1175,6 +1175,40 @@ html.au-on #wakebar{display:none}
 @media(hover:hover) and (pointer:fine){#intro .su-t:hover{border-color:var(--coral)}}
 @media(max-height:640px){.oa-voice .oa-orb{transform:scale(.85)}.au-hero{min-height:90px}#intro .su-t{min-height:68px}}
 @media(prefers-reduced-motion:reduce){.fl,.au-scroll.fresh>*,#intro .su-t{animation:none!important}}
+
+/* ===== v30: mic in every screen header + Timer tab ===== */
+:root{--out:cubic-bezier(.23,1,.32,1)}
+.mic-btn{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;border:0;padding:0;
+  background:var(--coral,#FF8762);color:var(--charcoal,#222);box-shadow:var(--shadow-1);cursor:pointer;touch-action:manipulation;
+  transition:transform .16s var(--out),box-shadow .2s var(--out),background .2s var(--out)}
+.mic-btn svg{width:22px;height:22px}
+.mic-btn:active{transform:scale(.94)}
+.mic-btn.live{animation:micring 1.4s var(--out) infinite}
+.mic-btn:focus-visible{outline:3px solid var(--charcoal,#222);outline-offset:2px}
+@keyframes micring{0%{box-shadow:0 0 0 0 rgba(255,135,98,.55)}100%{box-shadow:0 0 0 14px rgba(255,135,98,0)}}
+@media (hover:hover) and (pointer:fine){.mic-btn:hover{transform:scale(1.05)}.mic-btn:active{transform:scale(.94)}}
+@media (prefers-reduced-motion:reduce){.mic-btn{transition:none}.mic-btn.live{animation:none;box-shadow:0 0 0 5px rgba(255,135,98,.45)}}
+/* headers: mic is always the last control, top right */
+.hdr .mic-btn{margin-left:auto}.hdr h2+.mic-btn,.hdr h2~.mic-btn{margin-left:0}
+.hdr.hdr-end{justify-content:flex-end}
+.greet .actions .mic-btn{margin-left:0}
+/* cook header: close, title, timers, mic */
+.top .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn.tbtn{position:relative}
+.icon-btn.tbtn svg{width:22px;height:22px}
+.icon-btn.tbtn .badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--coral,#FF8762);color:var(--charcoal,#222);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--cream,#FDF9F5);line-height:1}
+/* six-tab bar */
+.tabbar{gap:2px;padding:6px}
+.tabbar .tab{min-width:0;padding-left:0;padding-right:0}
+.tabbar .tab span{font-size:10px;letter-spacing:-.015em}
+.tabbar .tab .badge{left:calc(50% + 4px);top:4px}
+/* timer page */
+.tset{gap:12px}
+.tset .chips{display:flex;flex-wrap:wrap;gap:8px}
+.tcustom{display:flex;gap:10px;align-items:stretch}
+.tcustom .field{flex:1;min-width:0;height:52px}
+.tcustom .btn{width:96px;flex:none;height:52px;padding:0}
+.tcustom .field[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--accent-ink,#B2401B)}
 </style>
 </head>
 <body>
@@ -1705,6 +1739,7 @@ function paintWake(){
   const ow=$('.orb-wrap');if(ow)ow.classList.toggle('live',live);
   const as=$('#adst');if(as)as.textContent=live?'LISTENING…':'TAP THE MIC OR SAY “HEY CHEF”';
   const cb=$('.cbtn[data-act=talk]');if(cb)cb.classList.toggle('act',live);
+  $$('.mic-btn').forEach(b=>{b.classList.toggle('live',live);b.setAttribute('aria-pressed',live)});
   paintVS();
 }
 function toggleWake(){talk()}
@@ -2307,7 +2342,7 @@ function pantryVoice(t){
 }
 function pantryScreen(){
   const keys=Object.keys(PANTRY).sort((a,b)=>PANTRY[b].t-PANTRY[a].t),n=canCook().length;
-  return `${status()}<div class="body"><div class="hdr">${backBtn('home')}<h2>My kitchen</h2></div>
+  return `${status()}<div class="body"><div class="hdr">${backBtn('home')}<h2>My kitchen</h2>${micBtn()}</div>
    <p class="note2">Add what you keep at home, even before you shop. I’ll tick these off in every recipe and only ask about the rest.</p>
    <form class="padd" id="pform"><input id="pin" class="field" placeholder="Add ingredients, e.g. tomato, onion" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Add ingredients"><button class="btn p press" type="submit">Add</button></form>
    ${matchSection()}
@@ -2651,6 +2686,7 @@ async function scanGesture(){
 const app=$('#app');
 function status(){return ''}
 function hfBar(hint,live){return `<div class="bar" id="hfbar" role="button" tabindex="0" data-act="hf" aria-label="Toggle hands-free voice"><div class="orb">${ic('mic')}</div><p id="hint">${esc(hint)}</p><div class="wave ${live?'live':''}">${'<span></span>'.repeat(5)}</div></div>`}
+function micBtn(){const l=isLive();return `<button class="mic-btn ${l?'live':''}" type="button" data-act="talk" aria-label="Talk to Chef" aria-pressed="${l}">${ic('mic')}</button>`}
 function backBtn(go2,label='Back'){return `<button class="icon-btn press" data-go="${go2}" aria-label="${label}">${ic('back')}</button>`}
 function featCard(r){const tg=hasAny()?Math.round(r.ing.filter(i=>isHave(i[2])).length/r.ing.length*100)+'% match':esc(r.tag);return `<button class="feat press" data-recipe="${r.id}"><div class="fimg"${photoStyle(r.id)}><span class="ftag">${tg}</span></div><div class="fbody"><div class="ftx"><b>${esc(r.title)}</b><div class="fmeta"><span>${ic('timer','o')}${r.time} min</span><span>${r.level}</span><span>${ingCount(r)}</span></div></div><i class="fgo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></div></button>`}
 function recipeCard(r){const have=r.ing.filter(i=>isHave(i[2])).length;return `<button class="card recipe press" data-recipe="${r.id}"><div class="ph ${photoOf(r.id)?'photo':''}"${photoStyle(r.id)}>${ic('chef')}</div><div style="flex:1;min-width:0"><b>${esc(r.title)}</b><small>${ic('timer','o')}${r.time} min · ${r.level}</small><span class="tag">${hasAny()?Math.round(have/r.ing.length*100)+'% MATCH':esc(r.tag)}</span>${allergyHit(r)?'<span class="tag warn">CONTAINS '+esc(allergyHit(r).toUpperCase())+'</span>':''}</div></button>`}
@@ -2674,7 +2710,7 @@ pantry(){return pantryScreen()},
 home(){
   const a=activeTimers().sort((x,y)=>x.end-y.end)[0];
   return `${status()}<div class="body">
-   <div class="greet"><div><div class="eyebrow" style="color:var(--accent)">${PREF.name?'Hello, '+esc(PREF.name):'Hands-free kitchen'}</div><h1>What are we cooking?</h1></div><div class="actions"><button class="avatar press" data-go="profile" aria-label="Your profile">${esc((PREF.name||'C')[0].toUpperCase())}</button><button class="icon-btn gear press ${LLM.key?'on':''}" data-act="settings" aria-label="Settings">${ic('gear')}</button></div></div>
+   <div class="greet"><div><div class="eyebrow" style="color:var(--accent)">${PREF.name?'Hello, '+esc(PREF.name):'Hands-free kitchen'}</div><h1>What are we cooking?</h1></div><div class="actions"><button class="avatar press" data-go="profile" aria-label="Your profile">${esc((PREF.name||'C')[0].toUpperCase())}</button><button class="icon-btn gear press ${LLM.key?'on':''}" data-act="settings" aria-label="Settings">${ic('gear')}</button>${micBtn()}</div></div>
    ${a?`<button class="pill-timer press" data-go="tasks">${ic('timer')}<span style="flex:1" data-bind="homet">${esc(a.name)} · ${fmt((a.end-Date.now())/1000)} left</span>${ic('chev')}</button>`:''}
    <button class="voice-card press" data-act="talk" aria-label="Tell me what you’re craving"><div style="flex:1;min-width:0"><div class="eyebrow">VOICE FIRST</div><h3>Tell me what you’re craving</h3><small>Tap here and say “Show me a quick pasta”</small></div><div class="mic-ring ${isLive()?'live':''}" id="homering"><div class="mic-orb">${ic('mic')}</div></div></button>
    <div class="quick"><button class="card press" data-go="scan"><div class="qi">${ic('camera')}</div><div><b>Scan ingredients</b><span>CAMERA</span></div></button><button class="card press" data-go="results"><div class="qi">${ic('book')}</div><div><b>Browse recipes</b><span>VOICE + TOUCH</span></div></button></div>
@@ -2692,7 +2728,7 @@ results(){
   const base=RECIPES.filter(r=>(cf==='All'||r.cuisine===cf)&&(!q||(r.title+' '+r.cuisine+' '+r.ing.map(i=>i[0]).join(' ')).toLowerCase().includes(q)));
   const shown=S.showAll?base:base.filter(okDiet),hidden=base.length-shown.length,hv=r=>r.ing.filter(i=>isHave(i[2])).length/r.ing.length;
   const list=S.found.size?shown.slice().sort((a,b)=>hv(b)-hv(a)):shown;
-  return `${status()}<div class="body"><div class="hdr"><h2>${S.found.size?'Your ingredients':'Recipes'}</h2></div>
+  return `${status()}<div class="body"><div class="hdr"><h2>${S.found.size?'Your ingredients':'Recipes'}</h2>${micBtn()}</div>
    <label class="srch">${ic('search')}<input id="qin" class="sin" type="search" placeholder="Search dishes or ingredients" value="${esc(S.q||'')}" aria-label="Search recipes"></label>
    <div class="chips hs" role="group" aria-label="Cuisine">${cuis.map(c=>`<button class="chip press ${c===cf?'on':''}" data-cf="${esc(c)}" aria-pressed="${c===cf}">${esc(c)}</button>`).join('')}</div>
    <button class="btn s press aibtn" data-act="aigen">${ic('sparkle')}<span>Create any recipe with AI</span></button>
@@ -2701,7 +2737,7 @@ results(){
    <div id="rlist" style="display:contents">${listHTML()}</div>
   </div><div class="bottom">${hfBar(hintFor(),isLive())}</div>`},
 detail(){const r=R(),miss=r.ing.filter(i=>!isHave(i[2])).length;
-  return `${status()}<div class="body"><div class="hdr">${backBtn(S.from||'results')}<h2>Recipe</h2><button class="icon-btn press ${FAVS.includes(r.id)?'favon':''}" data-fav="${r.id}" aria-pressed="${FAVS.includes(r.id)}" aria-label="Save recipe">${ic('heart',FAVS.includes(r.id)?'f':'')}</button></div>
+  return `${status()}<div class="body"><div class="hdr">${backBtn(S.from||'results')}<h2>Recipe</h2><button class="icon-btn press ${FAVS.includes(r.id)?'favon':''}" data-fav="${r.id}" aria-pressed="${FAVS.includes(r.id)}" aria-label="Save recipe">${ic('heart',FAVS.includes(r.id)?'f':'')}</button>${micBtn()}</div>
    <div class="hero ${photoOf(r.id)?'photo':''}"${photoStyle(r.id)}>${ic('chef')}<button class="addphoto press" data-act="photo" aria-label="${userPhoto(r.id)?'Change':'Add'} photo of ${esc(r.title)}">${ic('camera')}<span>${userPhoto(r.id)?'Change photo':'Add photo'}</span></button></div><h1 class="rtitle">${esc(r.title)}</h1>
    <div class="chips"><span class="chip">${ic('timer','o')}${r.time} min</span><span class="chip">${r.serv} servings</span><span class="chip">${r.level}</span>${r.cuisine?`<span class="chip">${esc(r.cuisine)}</span>`:''}${allergyHit(r)?`<span class="chip" style="color:#8a2a14">CONTAINS ${esc(allergyHit(r).toUpperCase())}</span>`:''}</div>
    <div class="label">What do you have? · ${r.ing.length-miss} of ${r.ing.length}</div>
@@ -2719,25 +2755,28 @@ adapt(){const a=S.adapt||{said:'',ch:[]};
 cook(){const r=R(),s=r.steps[S.step],pct=((S.step+1)/r.steps.length)*100,tm=s.timer&&S.timers.find(t=>t.name===s.timer[0]);
   const left=tm&&!tm.fired?(tm.end-Date.now())/1000:(s.timer?s.timer[1]:0);
   return `${status()}<div class="body"><div class="top"><button class="icon-btn press" data-act="exitcook" aria-label="Close">${ic('x')}</button><span class="t">${esc(r.title.toUpperCase())}</span>
-    <button class="hint press ${S.gestures?'live':''}" data-act="gest" aria-pressed="${S.gestures}">${ic('hand')}<span>${S.gestures?'GESTURE ON':'SWIPE = NEXT'}</span></button></div>
+    <button class="icon-btn press tbtn" data-go="tasks" aria-label="Timers${activeTimers().length?', '+activeTimers().length+' running':''}">${ic('timer','o')}${activeTimers().length?`<b class="badge" aria-hidden="true">${activeTimers().length}</b>`:''}</button>${micBtn()}</div>
    ${S.gestures?`<div class="card gfb"><div class="pip"><video id="pipv" playsinline muted></video>${ic('hand')}</div><div style="min-width:0"><div class="eyebrow" id="gh">WATCHING</div><h3 id="gtxt">Starting camera…</h3><small id="gsub">CAMERA ON</small></div></div>`:''}
    <div><div class="eyebrow" style="color:var(--ink-soft);margin-bottom:8px">STEP ${S.step+1} OF ${r.steps.length}</div><div class="track"><div style="width:${pct}%"></div></div></div>
    <div class="now"><div class="eyebrow">NOW</div><h2>${esc(s.t)}</h2><p>${esc(s.d)}</p></div>
    <div class="card cue"><div class="ph">${ic('chef')}</div><div><div class="eyebrow">LOOK FOR</div><p>${esc(s.cue)}</p></div></div>
    ${s.timer?`<button class="timer-card press" data-act="steptimer">${ic('timer')}<div style="flex:1;text-align:left"><b data-bind="steptime">${fmt(left)}</b><small>${tm&&!tm.fired?esc(s.timer[2]):'Say “Start timer”'}</small></div>${ic('chev')}</button>`:''}
-   <div class="chips">${['Next','Repeat','Swap ingredient'].map(c=>`<button class="chip press" data-say="${c.toLowerCase()}">“${c}”</button>`).join('')}</div>
+   <div class="chips">${['Next','Repeat','Swap ingredient'].map(c=>`<button class="chip press" data-say="${c.toLowerCase()}">“${c}”</button>`).join('')}<button class="hint press ${S.gestures?'live':''}" data-act="gest" aria-pressed="${S.gestures}">${ic('hand')}<span>${S.gestures?'GESTURE ON':'SWIPE = NEXT'}</span></button></div>
   </div><div class="bottom">${hfBar(hintFor(),isLive())}<div class="row"><button class="btn s press" data-act="prev" style="width:110px;flex:none;padding:0">Back</button><button class="btn p press" data-act="next" style="flex:1">${S.step>=r.steps.length-1?'Finish':'Next step'}</button></div></div>`},
 tasks(){const all=S.timers.slice().sort((a,b)=>(a.fired-b.fired)||(a.end-b.end));
-  return `${status()}<div class="body"><div class="hdr">${S.inCook?backBtn('cook'):''}<h2>Active timers</h2></div>
+  return `${status()}<div class="body"><div class="hdr">${S.inCook?backBtn('cook'):''}<h2>Timers</h2>${micBtn()}</div>
    ${S.alert?`<div class="alert" role="alert"><div class="bell">${ic('bell')}</div><div><div class="eyebrow">ALERT · NOW</div><p>${esc(S.alert)}</p></div></div>`:''}
+   <div class="card pcard tset"><label class="eyebrow" for="tmin" style="color:var(--ink-soft)">NEW TIMER</label>
+    <div class="chips" role="group" aria-label="Quick timers">${[[60,'1 min'],[300,'5 min'],[600,'10 min'],[900,'15 min'],[1800,'30 min']].map(([q,l])=>`<button class="chip press" type="button" data-tset="${q}" data-tl="${l}">${l}</button>`).join('')}</div>
+    <form class="tcustom" id="tform"><input id="tmin" class="field" type="number" inputmode="numeric" min="1" max="360" step="1" placeholder="Custom minutes" aria-label="Custom timer in minutes" autocomplete="off"><button class="btn p press" type="submit">Start</button></form></div>
    <div class="label">Running · ${activeTimers().length} timer${activeTimers().length===1?'':'s'}</div>
-   ${all.map(t=>{const left=(t.end-Date.now())/1000,p=t.fired?100:100-(left/t.total*100);return `<div class="card task ${t.fired?'done':''}" data-tid="${t.id}"><div class="st">${t.fired?ic('check'):ic('timer')}</div><div class="tx"><b>${esc(t.name)}</b><div class="tr"><div style="width:${p}%"></div></div><small>${t.step?'STEP '+t.step+' · ':''}${t.fired?'COMPLETED':esc(t.sub||'RUNNING')}</small></div><div class="tm" data-bind="tm">${t.fired?'DONE':fmt(left)}</div>${t.fired?'':`<button class="x press" data-canceltid="${t.id}" aria-label="Cancel ${esc(t.name)}">${ic('x')}</button>`}</div>`}).join('')||`${emptyState('timer','No timers yet','Say “Set a timer for 10 minutes”, or start one while you cook.','card')}`}
+   ${all.map(t=>{const left=(t.end-Date.now())/1000,p=t.fired?100:100-(left/t.total*100);return `<div class="card task ${t.fired?'done':''}" data-tid="${t.id}"><div class="st">${t.fired?ic('check'):ic('timer')}</div><div class="tx"><b>${esc(t.name)}</b><div class="tr"><div style="width:${p}%"></div></div><small>${t.step?'STEP '+t.step+' · ':''}${t.fired?'COMPLETED':esc(t.sub||'RUNNING')}</small></div><div class="tm" data-bind="tm">${t.fired?'DONE':fmt(left)}</div>${t.fired?'':`<button class="x press" data-canceltid="${t.id}" aria-label="Cancel ${esc(t.name)}">${ic('x')}</button>`}</div>`}).join('')||`${emptyState('timer','No timers yet','Pick a time above, say “Set a timer for 10 minutes”, or start one while you cook.','card')}`}
   </div><div class="bottom">${hfBar(hintFor(),isLive())}${S.inCook?`<div class="row"><button class="btn s press" data-go="cook" style="width:110px;flex:none;padding:0">Back</button><button class="btn p press" data-act="finish" style="flex:1">Finish cooking</button></div>`:''}</div>`},
 profile(){
   const rated=HIST.filter(h=>h.rating),avg=rated.length?(rated.reduce((x,h)=>x+h.rating,0)/rated.length).toFixed(1):'–',favs=FAVS.map(id=>RECIPES.find(r=>r.id===id)).filter(Boolean);
   const opt=(k,arr)=>`<div class="seg" role="group">${arr.map(([v,l])=>`<button class="press ${String(PREF[k])===String(v)?'on':''}" data-pref="${k}" data-v="${v}" aria-pressed="${String(PREF[k])===String(v)}">${l}</button>`).join('')}</div>`;
   const CU=['Nepali','Indian','Italian','Chinese','Mexican','Japanese','Greek','Middle Eastern','Thai','French','American'];
-  return `${status()}<div class="body"><div class="hdr"><h2>Profile</h2><button class="icon-btn gear press ${LLM.key?'on':''}" data-go="settings" aria-label="Settings">${ic('gear')}</button></div>
+  return `${status()}<div class="body"><div class="hdr"><h2>Profile</h2><button class="icon-btn gear press ${LLM.key?'on':''}" data-go="settings" aria-label="Settings">${ic('gear')}</button>${micBtn()}</div>
    <div class="card phero"><div class="avatar big">${esc((PREF.name||'C')[0].toUpperCase())}</div><div style="flex:1;min-width:0"><label class="eyebrow" for="namein" style="color:var(--ink-soft)">YOUR NAME</label><input id="namein" class="field" placeholder="Add your name" value="${esc(PREF.name)}" maxlength="24" autocomplete="given-name" style="margin-top:6px"></div></div>
    <div class="stats"><div class="card"><b>${HIST.length}</b><small>COOKED</small></div><div class="card"><b>${favs.length}</b><small>SAVED</small></div><div class="card"><b>${avg}</b><small>AVG RATING</small></div></div>
    <div class="label">Food preferences</div>
@@ -2751,7 +2790,7 @@ settings(){
   const pr=PROVIDERS[AI.p],ks=keyState.t?keyState:(LLM.key?{t:'Key saved on this device',cls:'ok'}:{t:'No key yet. Basic voice commands only',cls:''});
   const tog=(k,t,d)=>`<button class="card srow press" role="switch" aria-checked="${!!PREF[k]}" data-tog="${k}"><span><b>${t}</b><small>${d}</small></span><i class="sw ${PREF[k]?'on':''}"></i></button>`;
   const opt=(k,arr)=>`<div class="seg" role="group">${arr.map(([v,l])=>`<button class="press ${String(PREF[k])===String(v)?'on':''}" data-pref="${k}" data-v="${v}" aria-pressed="${String(PREF[k])===String(v)}">${l}</button>`).join('')}</div>`;
-  return `${status()}<div class="body"><div class="hdr">${backBtn('profile')}<h2>Settings</h2></div>
+  return `${status()}<div class="body"><div class="hdr">${backBtn('profile')}<h2>Settings</h2>${micBtn()}</div>
    <div class="label">AI provider</div><p class="note2">Powers open questions, camera recognition and recipe creation. Our pick to start: Groq (free and fast). Choose OpenAI or Claude for the most accurate photo recognition.</p>
    ${Object.entries(PROVIDERS).map(([k,p])=>`<button class="card prov press ${k===AI.p?'sel':''}" data-prov="${k}" role="radio" aria-checked="${k===AI.p}"><div style="flex:1;min-width:0"><div class="prow"><b>${p.name}</b><span class="tag ${p.rec?'':'soft'}">${p.rec?'RECOMMENDED':p.tag}</span></div><small>${p.why}</small></div></button>`).join('')}
    <div class="card pcard"><label class="eyebrow" for="keyin" style="color:var(--ink-soft)">${pr.name.toUpperCase()} API KEY</label>
@@ -2776,6 +2815,7 @@ settings(){
    <div class="label">Data</div><div class="card pcard"><button class="btn s press" data-act="reloadphotos" style="height:48px">Reload dish photos</button><button class="btn s press" data-clear="intro" style="height:48px">Show welcome tour again</button><button class="btn s press" data-clear="hist" style="height:48px">Clear cooking history</button><button class="btn s press" data-clear="airec" style="height:48px">Remove AI-created recipes</button><button class="btn s press" data-clear="all" style="height:48px;color:#8a2a14;border-color:#8a2a14">Reset everything</button></div>
   </div>`},
 done(){return `${status()}<div class="body" style="align-items:stretch">
+   <div class="hdr hdr-end">${micBtn()}</div>
    <div class="done-ill">${ILL.done()}</div><h1 class="center" style="font-size:34px;margin-top:4px">Dinner is ready!</h1>
    <p class="center" style="font-weight:600;font-size:17px;line-height:23px;color:var(--ink-soft);padding:0 20px">${esc(R().title)} · cooked hands-free in ${S.took||28} min</p>
    <div class="stats"><div class="card"><b>${S.took||28} min</b><small>TIME</small></div><div class="card"><b>${R().steps.length} / ${R().steps.length}</b><small>STEPS</small></div><div class="card"><b>${S.cmds}</b><small>VOICE CMDS</small></div></div>
@@ -2784,7 +2824,7 @@ done(){return `${status()}<div class="body" style="align-items:stretch">
 };
 function tabbar(active){
   const n=activeTimers().length;
-  return `<nav class="tabbar" aria-label="Main navigation">${[['home','Cook','chef'],['plan','Plan','cal'],['ai','AI Recipe','sparkle'],['journal','Journal','book'],['learn','Learn','bulb']].map(([k,l,i])=>`<button class="tab press ${active===k?'on':''}" data-go="${k}" ${k==='tasks'&&n?`aria-label="Timers, ${n} running"`:''} ${active===k?'aria-current="page"':''}>${ic(i,'o')}<span>${l}</span>${k==='tasks'&&n?`<b class="badge" aria-hidden="true">${n}</b>`:''}</button>`).join('')}</nav>`}
+  return `<nav class="tabbar" aria-label="Main navigation">${[['home','Cook','chef'],['plan','Plan','cal'],['tasks','Timer','timer'],['ai','AI Recipe','sparkle'],['journal','Journal','book'],['learn','Learn','bulb']].map(([k,l,i])=>`<button class="tab press ${active===k?'on':''}" data-go="${k}" ${k==='tasks'&&n?`aria-label="Timers, ${n} running"`:''} ${active===k?'aria-current="page"':''}>${ic(i,'o')}<span>${l}</span>${k==='tasks'&&n?`<b class="badge" aria-hidden="true">${n}</b>`:''}</button>`).join('')}</nav>`}
 const TABS=['home','results','tasks','profile','settings','plan','ai','journal','learn','pantry'];
 
 /* ===== v12: Cook / Plan / AI Recipe / Journal / Learn ===== */
@@ -2800,7 +2840,7 @@ const LEARN=[
  {t:'Rest your food',p:'Let cooked meat and paneer rest for a few minutes. The juices settle and every bite stays soft.'},
  {t:'Kitchen safety',p:'Keep pot handles turned inward, use a dry cloth on hot pans, and never leave hot oil alone.'},
  {t:'Voice commands',p:'Say Hey Chef, then try next, repeat, start timer, or ask any cooking question.'}];
-const tabHead=(a,t)=>`<div class="greet"><div><div class="eyebrow" style="color:var(--accent)">${a}</div><h1>${t}</h1></div><div class="actions"><button class="icon-btn press avatar" data-go="profile" aria-label="Profile">${esc((PREF.name||'C')[0].toUpperCase())}</button></div></div>`;
+const tabHead=(a,t)=>`<div class="greet"><div><div class="eyebrow" style="color:var(--accent)">${a}</div><h1>${t}</h1></div><div class="actions"><button class="icon-btn press avatar" data-go="profile" aria-label="Profile">${esc((PREF.name||'C')[0].toUpperCase())}</button>${micBtn()}</div></div>`;
 VIEWS.plan=()=>{const id=PLAN[S.pd],r=id&&RECIPES.find(x=>x.id===id);
  return `${status()}<div class="body">${tabHead('This week','Meal plan')}
  <div class="daystrip" role="tablist">${DAYS.map((d,i)=>`<button class="dchip press ${i===S.pd?'on':''}" data-pl="d:${i}" role="tab" aria-selected="${i===S.pd}">${d}${PLAN[i]?'<i></i>':''}</button>`).join('')}</div>
@@ -2841,7 +2881,7 @@ function showTabs(){return TABS.includes(S.screen)&&!(S.screen==='tasks'&&S.inCo
 var _lastScreen=null;
 function render(){
   const _b=$('.body'),_st=(_b&&app.firstElementChild&&app.firstElementChild.dataset.screen===S.screen)?_b.scrollTop:0;
-  const v=VIEWS[S.screen]()+(showTabs()?tabbar(({results:'home',tasks:'home',profile:'home',settings:'home',scan:'home',pantry:'home'})[S.screen]||S.screen):'');
+  const v=VIEWS[S.screen]()+(showTabs()?tabbar(({results:'home',profile:'home',settings:'home',scan:'home',pantry:'home'})[S.screen]||S.screen):'');
   const dark=S.screen==='scan',_enter=_lastScreen!==S.screen,_from=_lastScreen;_lastScreen=S.screen;
   app.innerHTML=`<section class="screen on ${_enter&&!(_from==='detail'&&document.documentElement.classList.contains('vt-on'))?'enter':''} ${dark?'dark':''} ${showTabs()?'has-tabs':''}" data-screen="${S.screen}">${v}</section>`;
   fixStars();if(_st){const b2=$('.body');if(b2)b2.scrollTop=_st}
@@ -2853,8 +2893,10 @@ function render(){
 }
 function fixStars(){$$('.stars svg').forEach(s=>{const on=s.closest('button').classList.contains('on');s.style.fill=on?'currentColor':'none';s.style.stroke='currentColor';s.style.strokeWidth=on?'0':'1.6'})}
 function renderBars(){paintWake()}
+function paintBadge(){const tb=$('.tab[data-go=tasks]');if(!tb)return;const n=activeTimers().length;let b=$('.badge',tb);if(n){if(!b){b=document.createElement('b');b.className='badge';b.setAttribute('aria-hidden','true');tb.appendChild(b)}b.textContent=n}else if(b)b.remove();tb.setAttribute('aria-label',n?`Timer, ${n} running`:'Timer')}
 function renderTimerBits(force){
-  if(force&&(S.screen==='tasks')){render();return}
+  paintBadge();
+  if(S.screen==='tasks'&&(force||$$('.task').length!==S.timers.length)){render();return}
   if(S.screen==='tasks'){$$('.task').forEach(el=>{const t=S.timers.find(x=>String(x.id)===el.dataset.tid);if(!t||t.fired)return;const left=(t.end-Date.now())/1000;$('.tm',el).textContent=fmt(left);$('.tr>div',el).style.width=(100-left/t.total*100)+'%'})}
   const h=$('[data-bind=homet]');if(h&&S.screen==='home'){const a=activeTimers().sort((x,y)=>x.end-y.end)[0];if(a)h.textContent=`${a.name} · ${fmt((a.end-Date.now())/1000)} left`;else render()}
   const st=$('[data-bind=steptime]');if(st&&S.screen==='cook'){const s=R().steps[S.step];const tm=s.timer&&S.timers.find(t=>t.name===s.timer[0]);if(tm&&!tm.fired)st.textContent=fmt((tm.end-Date.now())/1000);else if(tm&&tm.fired)st.textContent='00:00'}
@@ -3150,6 +3192,25 @@ window.addEventListener('online',()=>loadPhotos(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadPhotos()});
 setTimeout(applyPhotos,300);setTimeout(verifyPhotos,5000);
 
+
+/* ===== v30: timer page controls ===== */
+function startQuickTimer(secs,label){
+  secs=Math.round(secs);if(!(secs>0&&secs<=21600))return false;
+  addTimer('Timer',secs,(label||Math.round(secs/60)+' MIN').toUpperCase()+' TIMER');
+  try{buzz(20)}catch(e){}
+  if(S.screen==='tasks')render();
+  return true;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tset]');if(!b)return;
+  startQuickTimer(+b.dataset.tset,b.dataset.tl);
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='tform')return;e.preventDefault();
+  const i=$('#tmin'),m=parseFloat(i.value);
+  if(!(m>0&&m<=360)){i.focus();i.setAttribute('aria-invalid','true');caption('Enter minutes between 1 and 360.','CHEF AI');return}
+  startQuickTimer(m*60,(Number.isInteger(m)?m:+m.toFixed(1))+' min');
+});
 </script>
 </body>
 </html>
